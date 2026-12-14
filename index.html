@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('gb-theme');
+          var dark = stored === 'dark' || (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } catch (e) {}
+      })();
+    </script>
     <title>The GoldBrand Collection — Corporate Workwear, Uniforms &amp; Ready-to-Wear | Nigeria</title>
     <meta
       name="description"
@@ -83,8 +92,8 @@
         ]
       }
     </script>
-    <script type="module" crossorigin src="/assets/index-Bxd2PrO9.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Rqz2v3Bm.css">
+    <script type="module" crossorigin src="/assets/index-6_p6pGA2.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BQ3pcZEN.css">
   </head>
   <body>
     <div id="root"></div>
