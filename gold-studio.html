@@ -1,0 +1,3201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Gold Studio: Create Your Look</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" type="image/png" href="/media/logo-gb.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --glass: rgba(38,36,40,.30);
+      --glass-2: rgba(255,255,255,.10);
+      --line: rgba(255,255,255,.30);
+      --line-strong: rgba(255,255,255,.75);
+      --ink: #fff;
+      --ink-2: rgba(255,255,255,.72);
+      --ink-3: rgba(255,255,255,.5);
+      --glow: 0 0 0 1px rgba(255,255,255,.85), 0 0 18px rgba(255,255,255,.35);
+
+      --bx: 0px;
+      --by: 0px;
+      --mx: 0px;
+      --s: 1;
+      --real: none;
+      --height: 1;
+      --build: 1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #cfd2d4;
+      font-family: 'Figtree', system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+      color: var(--ink);
+    }
+
+    button {
+      background: none; border: none; font: inherit; color: inherit; cursor: pointer; outline: none;
+    }
+
+:root{--glass:linear-gradient(135deg,rgba(212,181,90,0.16) 0%,rgba(28,23,14,0.56) 100%);--line:rgba(212,181,90,0.38);--glow:0 0 0 1px rgba(212,181,90,0.9),0 0 18px rgba(212,181,90,0.32)}.top-logo .gb-logo-img{height:42px;width:auto;display:block;filter:drop-shadow(0 2px 10px rgba(212,181,90,0.35))}#logoOverlay{position:absolute;z-index:6;transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;display:none;user-select:none}#logoOverlay img{width:100%;height:auto;display:block;pointer-events:none}.logo-btn-row{display:flex;gap:8px;margin-bottom:12px}.logo-upload-lbl{flex:1;text-align:center;padding:9px 10px;border-radius:12px;font-size:13px;font-weight:500;border:1px solid var(--line);background:rgba(212,181,90,0.18);color:#fff;cursor:pointer}
+    .glass {
+      position: absolute;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 18px 40px -18px rgba(0,0,0,.35);
+    }
+
+    .pill-on {
+      box-shadow: var(--glow);
+      background: rgba(255,255,255,.14);
+    }
+
+    /* Scene Layers */
+    #scene {
+      position: fixed; inset: 0; overflow: hidden; z-index: 0;
+    }
+    #grade {
+      position: absolute; inset: -3%; transition: filter .9s ease;
+    }
+    #bg {
+      position: absolute; inset: 0;
+      background-size: cover; background-position: center;
+      transform: translate3d(var(--bx), var(--by), 0) scale(1.04);
+      transition: transform .6s cubic-bezier(.2,.7,.2,1), filter .9s ease;
+    }
+    #tint {
+      position: absolute; inset: 0; mix-blend-mode: soft-light; transition: background .9s;
+    }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(20,18,22,.38) 100%),
+        linear-gradient(180deg, rgba(20,20,24,.22), transparent 18%, transparent 70%, rgba(20,20,24,.35));
+    }
+
+    /* 1600x900 Stage */
+    #stage {
+      position: fixed; left: 50%; top: 50%; width: 1600px; height: 900px;
+      transform-origin: center center;
+      transform: translate(-50%, -50%) scale(var(--s));
+      z-index: 10; pointer-events: auto;
+    }
+
+    /* Model Stage */
+    #modelWrap {
+      position: absolute; left: 800px; top: 102px; width: 440px; height: 663px; margin-left: -220px;
+      overflow: hidden; pointer-events: none; z-index: 5;
+    }
+
+
+    #shadow {
+      position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%);
+      width: min(340px, 86%); height: 26px; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(18,16,14,.72), rgba(18,16,14,0));
+      filter: blur(3px); pointer-events: none;
+    }
+
+    #modelInner {
+      position: absolute; inset: 0; transform-origin: 50% 100%;
+      /* Pose zoom vars (mobile fitMobilePose) compose with proportions;
+         unset on desktop, where the wrap-level pose transforms apply. */
+      transform: translate3d(var(--mx),var(--poseY,0px),0) scaleX(calc(var(--build) * var(--poseS,1))) scaleY(calc(var(--height) * var(--poseS,1)));
+      transition: transform .7s cubic-bezier(.2,.7,.2,1);
+    }
+
+    #breath {
+      position: absolute; inset: 0; transform-origin: 50% 100%;
+      animation: breath 5.5s ease-in-out infinite;
+    }
+    @keyframes breath {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(1.006); }
+    }
+
+    #figs {
+      position: absolute; inset: 0; overflow: hidden;
+    }
+    .fig {
+      position: absolute; inset: 0; background-size: contain; background-repeat: no-repeat;
+      background-position: center bottom; filter: var(--real) var(--tune, none);
+      transition: filter .25s ease;
+    }
+    .fig.in {
+      clip-path: inset(0 0 100% 0);
+      animation: wipe 1.05s cubic-bezier(.7,0,.25,1) forwards;
+    }
+    #garmentOverlay.in {
+      animation: wipe 1.05s cubic-bezier(.7,0,.25,1) forwards;
+    }
+    @keyframes wipe {
+      0% { clip-path: inset(0 0 100% 0); }
+      100% { clip-path: inset(0 0 0 0); }
+    }
+
+    #scan {
+      position: absolute; left: -10%; right: -10%; height: 2px; top: 0; opacity: 0; pointer-events: none;
+      background: linear-gradient(90deg, transparent, #fff 25%, #fff 75%, transparent);
+      box-shadow: 0 0 22px 6px rgba(255,255,255,.55), 0 0 60px 18px rgba(214,226,255,.35);
+      z-index: 5;
+    }
+    #scan.go {
+      animation: scan 1.05s cubic-bezier(.7,0,.25,1) forwards;
+    }
+    @keyframes scan {
+      0% { top: 0%; opacity: 1; }
+      92% { top: 92%; opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    /* Hotspots */
+    #hotspots {
+      position: absolute; inset: 0; pointer-events: none; transition: opacity .4s ease;
+    }
+    #modelWrap:not(.full) #hotspots {
+      opacity: 0; pointer-events: none;
+    }
+    .hotspot {
+      position: absolute; width: 26px; height: 26px; border-radius: 50%;
+      background: rgba(255,255,255,.25); border: 1px solid #fff;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      transform: translate(-50%, -50%); cursor: pointer; pointer-events: auto;
+      transition: transform .25s ease;
+    }
+    .hotspot:hover { transform: translate(-50%, -50%) scale(1.18); }
+    .hotspot::after {
+      content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 6px; height: 6px; border-radius: 50%; background: #fff;
+    }
+    .hotspot::before {
+      content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid #fff;
+      animation: ping 2.4s cubic-bezier(0,0,.2,1) infinite;
+    }
+    @keyframes ping {
+      0% { transform: scale(.6); opacity: 1; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    .hotspot-tip {
+      position: absolute; left: 34px; top: 50%; transform: translateY(-50%) translateX(-6px);
+      background: rgba(30,30,34,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--line); border-radius: 12px; padding: 6px 12px;
+      white-space: nowrap; font-size: 13px; color: #fff; opacity: 0; pointer-events: none;
+      transition: opacity .25s, transform .25s;
+    }
+    .hotspot:hover .hotspot-tip { opacity: 1; transform: translateY(-50%) translateX(0); }
+
+    /* Top Bar */
+    .top-logo {
+      position: absolute; left: 30px; top: 22px; display: flex; align-items: baseline; gap: 18px;
+    }
+    .top-logo .brand {
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 46px; line-height: 1; letter-spacing: -.02em; color: #fff;
+    }
+    .top-logo .tag {
+      font-size: 12px; font-weight: 600; letter-spacing: .12em; color: #f4f1ea;
+      background: linear-gradient(135deg, rgba(212,181,90,0.22), rgba(28,23,14,0.62));
+      border: 1px solid rgba(212, 181, 90, 0.55);
+      padding: 6px 14px; border-radius: 999px; backdrop-filter: blur(14px);
+      box-shadow: inset 0 1px 0 rgba(255,244,194,0.25), 0 8px 20px rgba(0,0,0,0.25);
+    }
+
+    #tabs {
+      left: 410px; top: 22px; width: 720px; height: 54px; border-radius: 30px; padding: 4px; display: flex; z-index: 40;
+    }
+    .tab-btn {
+      flex: 1; height: 44px; border-radius: 24px; font-size: 16px; font-weight: 500; letter-spacing: .05em;
+      color: var(--ink-2); z-index: 2; transition: color .3s; display: flex; align-items: center; justify-content: center;
+    }
+    .tab-btn.on { color: #fff; }
+    #tabInd {
+      position: absolute; top: 5px; height: 44px; border-radius: 24px; z-index: 1;
+      transition: left .55s cubic-bezier(.7,0,.2,1), width .55s cubic-bezier(.7,0,.2,1);
+    }
+
+    .top-actions {
+      position: absolute; right: 28px; top: 24px; display: flex; gap: 12px;
+    }
+    .action-btn {
+      position: relative; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    }
+    .action-btn svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.7; }
+    .action-btn.active-fav svg { fill: #fff; }
+    .badge {
+      position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px; border-radius: 10px;
+      background: #fff; color: #16161a; font-size: 12px; font-weight: 600; padding: 0 5px;
+      display: flex; align-items: center; justify-content: center; transform: scale(0);
+      transition: transform .35s cubic-bezier(.3,1.8,.5,1);
+    }
+    .badge.show { transform: scale(1); }
+    .badge.bump { animation: badgeBump .35s ease; }
+    @keyframes badgeBump {
+      40% { transform: scale(1.45); }
+      100% { transform: scale(1); }
+    }
+
+    #moreMenu {
+      position: absolute; top: 84px; right: 28px; width: 210px; padding: 8px; border-radius: 16px;
+      display: flex; flex-direction: column; gap: 4px; transform-origin: top right;
+      transform: scale(.9); opacity: 0; pointer-events: none; transition: transform .3s, opacity .3s; z-index: 100;
+    }
+    #moreMenu.open { transform: scale(1); opacity: 1; pointer-events: auto; }
+    .menu-item {
+      padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 500; text-align: left;
+      color: var(--ink-2); transition: background .2s, color .2s;
+    }
+    .menu-item:hover { background: rgba(255,255,255,.14); color: #fff; }
+
+    /* Profile Card */
+    #profile {
+      left: 24px; top: 96px; width: 476px; height: 124px; padding: 0 12px; display: flex; align-items: center; gap: 12px;
+    }
+    #avatar {
+      width: 84px; height: 84px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.85);
+      box-shadow: 0 0 16px rgba(255,255,255,.3); flex-shrink: 0;
+      background-repeat: no-repeat;
+    }
+    .profile-info { display: flex; flex-direction: column; gap: 6px; overflow: hidden; flex: 1; min-width: 0; }
+    .name-row { display: flex; align-items: center; gap: 6px; justify-content: space-between; min-width: 0; }
+    #profName {
+      font-size: 17px; font-weight: 500; outline: none; border-radius: 8px; padding: 2px 6px; margin-left: -6px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0;
+    }
+    #profName.editing { box-shadow: 0 0 0 1px #fff; background: rgba(255,255,255,.14); }
+    .prof-btn {
+      position: relative;
+      width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      transition: transform .5s ease, background .2s; flex-shrink: 0;
+    }
+    .prof-btn:hover { background: rgba(255,255,255,.14); }
+    .prof-btn svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 1.8; }
+    .meta-row {
+      display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--ink-2);
+    }
+    .meta-div { width: 1px; height: 16px; background: var(--line); }
+    .weather-tip-wrap { position: relative; display: flex; align-items: center; gap: 6px; cursor: default; }
+    .weather-tip-wrap:hover .weather-tip { opacity: 1; transform: translateY(-100%) translateY(-6px); }
+    .weather-tip {
+      position: absolute; left: 50%; top: 0; transform: translateY(-100%) translateY(-2px);
+      background: rgba(30,30,34,.7); backdrop-filter: blur(12px); border: 1px solid var(--line);
+      border-radius: 8px; padding: 4px 8px; font-size: 12px; white-space: nowrap; color: #fff;
+      opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    }
+
+    /* Style Menu & Randomize */
+    #side {
+      left: 24px; top: 236px; width: 172px; height: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px;
+      transition: transform .6s cubic-bezier(.7,0,.2,1);
+    }
+    #side.slide-out { transform: translateX(-240px); }
+    .side-btn {
+      position: relative; height: 54px; border-radius: 16px; display: flex; align-items: center; gap: 14px;
+      padding: 0 14px; font-size: 16px; font-weight: 500; color: var(--ink-2); z-index: 2; transition: color .2s;
+    }
+    .side-btn:hover, .side-btn.on { color: #fff; }
+    .side-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; flex-shrink: 0; }
+    #sideInd {
+      position: absolute; left: 10px; width: 152px; height: 54px; border-radius: 16px; z-index: 1;
+      transition: top .45s cubic-bezier(.7,0,.2,1);
+    }
+
+    #rand {
+      left: 24px; top: 722px; width: 220px; height: 52px; border-radius: 16px; display: flex; align-items: center;
+      justify-content: center; gap: 10px; font-size: 15px; font-weight: 600; transition: transform .6s cubic-bezier(.7,0,.2,1), background .2s;
+    }
+    #rand.slide-out { transform: translateX(-280px); }
+    #rand:hover { background: rgba(255,255,255,.16); }
+    #rand svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 1.8; transition: transform .8s ease; }
+
+    /* Right Panel */
+    #panel {
+      left: 1112px; top: 96px; width: 464px; height: 680px; padding: 22px 18px 18px; overflow: hidden;
+    }
+    #panelHandle {
+      position: absolute; top: 0; left: 0; right: 0; height: 42px; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+      background: none; border: none; color: var(--ink); cursor: pointer;
+      font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    }
+    #panelHandle svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2; flex-shrink: 0; transform: rotate(90deg); transition: transform .35s ease; }
+    #panelHandleLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .view {
+      position: absolute; inset: 48px 18px 18px; display: flex; flex-direction: column;
+      opacity: 0; transform: translateX(30px); pointer-events: none;
+      transition: opacity .4s ease, transform .55s cubic-bezier(.7,0,.2,1);
+    }
+    .view.on {
+      opacity: 1; transform: translateX(0); pointer-events: auto;
+    }
+    .view-hdr {
+      display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px;
+    }
+    .view-hdr h3 {
+      font-size: 17px; font-weight: 400; letter-spacing: .06em; text-transform: uppercase;
+    }
+    .view-hdr .note {
+      font-size: 12px; color: var(--ink-3); font-weight: 400; text-transform: none;
+    }
+
+    /* Outfits View */
+    .cat-chips {
+      display: flex; justify-content: space-between; gap: 4px;
+    }
+    .cat-chip {
+      width: 58px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .cat-tile {
+      width: 48px; height: 48px; border-radius: 14px; background: var(--glass-2); border: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: center; transition: box-shadow .3s, border-color .3s;
+    }
+    .cat-tile svg { width: 24px; height: 24px; stroke: #fff; fill: none; stroke-width: 1.7; }
+    .cat-chip.on .cat-tile { box-shadow: var(--glow); border-color: rgba(255,255,255,.8); }
+    .cat-label { font-size: 12px; color: var(--ink-2); font-weight: 500; }
+
+    .outfit-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; height: 420px; margin-top: 14px;
+      overflow-y: auto; padding-right: 4px; flex-shrink: 0;
+      scroll-snap-type: y proximity;
+      /* Reserve scrollbar space permanently so clientWidth is stable:
+         prevents fit/scroll oscillation when the scrollbar toggles. */
+      scrollbar-gutter: stable;
+    }
+    .outfit-card {
+      scroll-snap-align: start;
+      position: relative; height: 142px; border-radius: 14px; border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06));
+      overflow: hidden; cursor: pointer; transition: transform .25s ease, box-shadow .25s ease, opacity .3s ease;
+    }
+    .outfit-card:hover { transform: translateY(-3px); }
+    .outfit-card:hover .card-im { transform: scale(1.06); }
+    .outfit-card:hover .card-tag { transform: translateY(0); }
+    .outfit-card.on {
+      box-shadow: var(--glow), 0 0 0 3px rgba(255,255,255,.25);
+    }
+    .outfit-card.roulette-on {
+      box-shadow: 0 0 0 2px #fff, 0 0 20px rgba(255,255,255,.8);
+    }
+    .outfit-card.out { opacity: 0; transform: scale(.85); }
+    .card-im {
+      position: absolute; left: -20%; right: -20%; top: 0; bottom: 0;
+      background-size: auto 104%; background-position: center top; background-repeat: no-repeat;
+      transition: transform .3s ease;
+    }
+    .card-tag {
+      position: absolute; left: 6px; right: 6px; bottom: 6px; padding: 4px;
+      background: rgba(20,18,22,.65); backdrop-filter: blur(10px); border-radius: 8px;
+      font-size: 11px; text-align: center; color: #fff; transform: translateY(140%); transition: transform .25s ease;
+    }
+    .fav-star {
+      position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%;
+      background: rgba(255,255,255,.9); display: flex; align-items: center; justify-content: center;
+      transform: scale(0); transition: transform .35s cubic-bezier(.3,1.8,.5,1);
+    }
+    .fav-star svg { width: 14px; height: 14px; fill: #16161a; stroke: none; }
+    .fav-star.show { transform: scale(1); }
+
+    /* Accordion */
+    .accordion { margin-top: auto; display: flex; flex-direction: column; gap: 7px; }
+    .acc-row { border-radius: 12px; background: var(--glass-2); border: 1px solid var(--line); overflow: hidden; }
+    .acc-hdr {
+      width: 100%; height: 42px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 15px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em;
+    }
+    .acc-hdr .chevron {
+      width: 16px; height: 16px; stroke: #fff; fill: none; stroke-width: 2; transition: transform .4s cubic-bezier(.7,0,.2,1);
+    }
+    .acc-row.open .chevron { transform: rotate(180deg); }
+    .acc-body-wrap {
+      display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s cubic-bezier(.7,0,.2,1);
+    }
+    .acc-row.open .acc-body-wrap { grid-template-rows: 1fr; }
+    .acc-body { overflow: hidden; padding: 0 14px; }
+    .acc-row.open .acc-body { padding-bottom: 12px; }
+    .piece-item {
+      display: flex; align-items: center; justify-content: space-between; padding: 6px 0; font-size: 14px;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+    .piece-item:last-child { border-bottom: none; }
+    .piece-meta { display: flex; flex-direction: column; }
+    .piece-name { font-weight: 500; }
+    .piece-sub { font-size: 12px; color: var(--ink-2); }
+    .piece-right { display: flex; align-items: center; gap: 10px; }
+    .piece-price { font-weight: 600; }
+    .cart-add-btn {
+      width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: center; font-size: 16px; transition: background .2s, border-color .2s;
+    }
+    .cart-add-btn.in-cart { background: #fff; color: #16161a; border-color: #fff; }
+
+    /* Sliders & Chips */
+    .slider-row { margin-bottom: 14px; }
+    .slider-labels { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; color: var(--ink-2); }
+    .slider-labels .val { font-weight: 600; color: #fff; }
+    .custom-range {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 2px;
+      background: linear-gradient(90deg, #fff var(--p, 50%), rgba(255,255,255,.28) var(--p, 50%));
+      outline: none; cursor: pointer;
+    }
+    .custom-range::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+      border: 5px solid rgba(255,255,255,.4); box-shadow: 0 0 10px rgba(255,255,255,.6);
+    }
+    .opt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .opt-chip {
+      border-radius: 12px; padding: 9px 14px; font-size: 14px; background: var(--glass-2);
+      border: 1px solid var(--line); color: var(--ink-2); transition: color .2s, box-shadow .2s;
+    }
+    .opt-chip.on { color: #fff; box-shadow: var(--glow); border-color: #fff; }
+    .swatches { display: flex; gap: 10px; margin-bottom: 16px; }
+    .swatch {
+      width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,.2); cursor: pointer;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .swatch.on { box-shadow: 0 0 0 3px #fff; transform: scale(1.08); }
+
+    /* DNA View */
+    #dnaHelix { width: 300px; height: 120px; margin: 10px auto 20px; display: block; }
+    .dna-data-row {
+      display: flex; justify-content: space-between; padding: 10px 0; font-size: 15px;
+      border-bottom: 1px solid var(--line); color: var(--ink-2);
+    }
+    .dna-data-row strong { color: #fff; font-weight: 500; }
+    .dna-action-btn {
+      width: 100%; height: 46px; border-radius: 14px; border: 1.5px solid #fff; margin-top: auto;
+      font-size: 15px; font-weight: 600; transition: background .2s, color .2s;
+    }
+    .dna-action-btn:hover { background: #fff; color: #16161a; }
+
+    /* Personality View */
+    .radar-svg { width: 250px; height: 210px; margin: 0 auto; display: block; }
+
+    /* Story View */
+    .story-box {
+      border-radius: 16px; background: var(--glass-2); border: 1px solid var(--line);
+      padding: 18px; font-size: 16px; line-height: 1.6; color: #fff; min-height: 180px; position: relative;
+    }
+    .typing-caret {
+      display: inline-block; width: 2px; height: 1em; background: #fff; vertical-align: -2px; margin-left: 2px;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    /* Bottom Control Bar */
+    #ctrl {
+      left: 504px; top: 742px; width: 592px; height: 54px; border-radius: 18px; display: flex; padding: 5px;
+    }
+    .ctrl-btn {
+      flex: 1; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+      gap: 12px; font-size: 17px; font-weight: 500; color: #fff; transition: opacity .2s, background .2s;
+    }
+    .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .ctrl-btn.pose-btn { box-shadow: var(--glow); background: rgba(255,255,255,.14); }
+    .ctrl-btn svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2; }
+
+    /* Realism */
+    #real {
+      left: 24px; top: 796px; width: 452px; height: 88px; padding: 16px 20px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .real-top { display: flex; justify-content: space-between; font-size: 16px; font-weight: 500; }
+    .real-sub { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); }
+
+    /* Filter */
+    #filt {
+      left: 494px; top: 796px; width: 640px; height: 88px; padding: 12px 16px; display: flex; align-items: center; gap: 16px;
+    }
+    .filt-dropdown-wrap { position: relative; width: 156px; flex-shrink: 0; }
+    .filt-btn {
+      width: 100%; height: 38px; border-radius: 12px; background: var(--glass-2); border: 1px solid var(--line);
+      padding: 0 12px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 500;
+    }
+    .filt-btn .chevron { width: 16px; height: 16px; stroke: #fff; fill: none; stroke-width: 2; transition: transform .3s; }
+    .filt-dropdown-wrap.open .chevron { transform: rotate(180deg); }
+    .filt-list {
+      position: absolute; bottom: 46px; left: 0; width: 156px; border-radius: 14px; padding: 6px;
+      display: flex; flex-direction: column; gap: 4px; opacity: 0; pointer-events: none;
+      transform: translateY(6px); transition: opacity .25s, transform .25s; z-index: 100;
+    }
+    .filt-dropdown-wrap.open .filt-list { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .filt-opt {
+      padding: 8px 10px; border-radius: 8px; font-size: 13px; text-align: left; color: var(--ink-2); transition: background .2s, color .2s;
+    }
+    .filt-opt:hover { background: rgba(255,255,255,.14); color: #fff; }
+
+    .thumb-strip-wrap { overflow: hidden; flex: 1 1 auto; min-width: 0; }
+    .thumb-strip { display: flex; gap: 10px; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+    .thumb-box {
+      position: relative; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; flex-shrink: 0;
+      border: 1px solid var(--line); cursor: pointer; transition: transform .25s, box-shadow .25s;
+    }
+    .thumb-box:hover { transform: translateY(-3px); }
+    .thumb-box.on { box-shadow: var(--glow); border-color: #fff; }
+    .thumb-im { width: 100%; height: 100%; background-repeat: no-repeat; }
+    .thumb-box i { position: absolute; inset: 0; mix-blend-mode: soft-light; pointer-events: none; }
+    .strip-next {
+      width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+    }
+
+    /* Save To Library */
+    #save {
+      left: 1302px; top: 796px; width: 274px; height: 88px; padding: 14px;
+    }
+    #saveBtn {
+      position: relative; width: 100%; height: 100%; border-radius: 16px; border: 1.5px solid #fff;
+      font-size: 17px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+      box-shadow: 0 0 18px rgba(255,255,255,.35), inset 0 0 14px rgba(255,255,255,.15);
+      overflow: hidden; transition: background .3s, color .3s;
+    }
+    #saveBtn:hover { background: #fff; color: #16161a; }
+    .shine {
+      position: absolute; top: -50%; left: -60%; width: 50%; height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.8), transparent);
+      transform: rotate(25deg); opacity: 0; pointer-events: none;
+    }
+    .shine.sweep { animation: sweep .9s ease forwards; }
+    @keyframes sweep {
+      0% { left: -60%; opacity: 1; }
+      100% { left: 140%; opacity: 0; }
+    }
+
+    /* Library Drawer */
+    #lib {
+      left: 504px; top: 560px; width: 592px; height: 170px; padding: 16px 20px;
+      display: flex; flex-direction: column; gap: 10px; z-index: 50;
+      transform: translateY(20px) scale(.97); opacity: 0; pointer-events: none;
+      transition: transform .4s cubic-bezier(.7,0,.2,1), opacity .4s ease;
+    }
+    #lib.open { transform: translateY(0) scale(1); opacity: 1; pointer-events: auto; }
+    .lib-cards { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+    .saved-card {
+      width: 72px; height: 104px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--glass-2); background-size: cover; background-position: center top;
+      cursor: pointer; flex-shrink: 0; transition: transform .2s, box-shadow .2s;
+      animation: popIn .35s cubic-bezier(.3,1.8,.5,1);
+    }
+    @keyframes popIn {
+      0% { transform: scale(.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .saved-card:hover { transform: translateY(-3px); box-shadow: var(--glow); }
+
+    /* Flying Card */
+    .flyer {
+      position: absolute; z-index: 1000; pointer-events: none; border-radius: 10px;
+      border: 1px solid #fff; background-size: contain; background-repeat: no-repeat; background-position: center bottom;
+      transition: all .8s cubic-bezier(.7,0,.2,1);
+    }
+
+    /* Toast */
+    #toast {
+      position: absolute; left: 50%; top: 96px; transform: translateX(-50%) translateY(-20px);
+      padding: 10px 20px; border-radius: 30px; display: flex; align-items: center; gap: 10px;
+      font-size: 15px; font-weight: 500; opacity: 0; pointer-events: none; z-index: 10000;
+      transition: transform .35s cubic-bezier(.3,1.4,.5,1), opacity .35s;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #toast svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2.2; }
+
+    /* Liquid Gold Dripping Brand */
+    .top-logo .brand-wrap {
+      position: relative;
+      display: inline-block;
+    }
+    .top-logo .brand-gold {
+      background: linear-gradient(135deg, #fff4c2 0%, #e6c665 35%, #c4a44e 68%, #8a6b1f 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 2px 18px rgba(212, 181, 90, 0.25);
+    }
+    .gold-drip {
+      position: absolute;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .gold-drip-stream {
+      position: absolute;
+      left: -1.5px;
+      top: 0;
+      width: 3px;
+      height: var(--travel, 42px);
+      border-radius: 3px;
+      background: linear-gradient(to bottom, #8a6b1f 0%, #d4b55a 45%, #f7e5a1 100%);
+      transform-origin: top center;
+      transform: scaleY(0);
+      opacity: 0;
+      animation: goldDripStream var(--dur, 7.5s) cubic-bezier(0.45, 0.05, 0.55, 0.95) var(--delay, 0s) infinite;
+    }
+    .gold-drip-bulb {
+      position: absolute;
+      left: -4.5px;
+      top: -3px;
+      width: 9px;
+      height: 12px;
+      border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%;
+      background: radial-gradient(circle at 35% 30%, #fff6c9 0%, #f0d27a 32%, #c4a44e 62%, #8a6b1f 100%);
+      box-shadow: 0 1px 4px rgba(138, 107, 31, 0.45);
+      opacity: 0;
+      animation: goldDripBulb var(--dur, 7.5s) cubic-bezier(0.45, 0.05, 0.55, 0.95) var(--delay, 0s) infinite;
+    }
+    @keyframes goldDripStream {
+      0% { transform: scaleY(0); opacity: 0; }
+      10% { transform: scaleY(0.1); opacity: 1; }
+      75% { transform: scaleY(1); opacity: 0.95; }
+      90% { transform: scaleY(1); opacity: 0; }
+      100% { transform: scaleY(0); opacity: 0; }
+    }
+    @keyframes goldDripBulb {
+      0% { transform: translateY(0) scale(0.2); opacity: 0; }
+      10% { transform: translateY(0) scale(0.9, 1.1); opacity: 1; }
+      75% { transform: translateY(var(--travel, 42px)) scale(1, 1.15); opacity: 1; }
+      86% { transform: translateY(var(--travel, 42px)) scale(1.4, 0.4); opacity: 0.85; }
+      93% { transform: translateY(var(--travel, 42px)) scale(1.9, 0.15); opacity: 0; }
+      100% { transform: translateY(var(--travel, 42px)) scale(0.2); opacity: 0; }
+    }
+    .dna-variant-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .dna-var-btn {
+      flex: 1;
+      min-width: 82px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.06);
+      color: var(--ink-2);
+      transition: all .2s;
+      text-align: center;
+    }
+    .dna-var-btn.on {
+      background: rgba(212, 181, 90, 0.24);
+      border-color: #d4b55a;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(212, 181, 90, 0.28);
+    }
+
+    /* ======================================================================
+       Mobile & Tablet Responsive Layout (< 900px)
+       Converts fixed 1600x900 stage into a clean touch-friendly vertical app.
+       ====================================================================== */
+    @media (max-width: 899px) {
+      html, body {
+        overflow: hidden;
+      }
+      #scene {
+        bottom: 0 !important;
+      }
+      #grade {
+        inset: 0 !important;
+      }
+      #bg {
+        /* Mobile ground fit: portrait crop + JS-computed size (fitMobileGround,
+           bottom-aligned) puts the photo floor line at her feet. The 160%
+           size here is only the pre-JS fallback; JS sets the exact size. */
+        background-size: auto 160%;
+        background-position: center 100%;
+        transform: none !important;
+      }
+      #stage {
+        position: fixed !important;
+        inset: 0 !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        transform: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+        padding: 8px 10px 10px !important;
+        gap: 6px !important;
+      }
+      .top-logo {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        gap: 6px !important;
+        align-items: center !important;
+        flex-shrink: 0;
+        width: fit-content !important;
+        padding-right: 0 !important;
+      }
+      .top-logo .brand {
+        font-size: 22px !important;
+      }
+      .top-logo .tag {
+        font-size: 9px !important;
+        padding: 3px 7px !important;
+        white-space: nowrap;
+      }
+      .top-logo .gb-logo-img { height: 28px !important; }
+      .gold-drip { --travel: 14px !important; }
+      .top-actions {
+        position: absolute !important;
+        right: 10px !important;
+        top: 8px !important;
+        gap: 6px !important;
+      }
+      .action-btn {
+        width: 34px !important;
+        height: 34px !important;
+      }
+      .action-btn svg {
+        width: 16px !important;
+        height: 16px !important;
+      }
+      #tabs {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 40px !important;
+        flex-shrink: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+        gap: 4px;
+      }
+      #tabs::-webkit-scrollbar { display: none; }
+      .tab-btn {
+        font-size: 11px !important;
+        height: 32px !important;
+        flex: 0 0 auto !important;
+        padding: 0 12px !important;
+        white-space: nowrap;
+      }
+      #tabInd {
+        display: none !important;
+      }
+      .tab-btn.on {
+        background: rgba(255,255,255,.16);
+        box-shadow: var(--glow);
+      }
+      #profile, #rand, #real, #filt {
+        display: none !important;
+      }
+      #save {
+        position: relative !important; left: auto !important; top: auto !important;
+        width: 100% !important; height: 36px !important; padding: 0 !important;
+        background: none !important; border: none !important; box-shadow: none !important;
+        flex-shrink: 0;
+      }
+      #modelWrap {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        margin-left: 0 !important;
+        width: 100% !important;
+        flex: 1 1 auto !important;
+        min-height: 180px !important;
+        max-height: none !important;
+        transform-origin: 50% 80% !important;
+        overflow: hidden !important;
+        margin-bottom: 62px !important;
+      }
+      /* Mobile pose zoom is applied to #modelInner via --poseS/--poseY
+         (fitMobilePose), clipped by the wrap overflow — never over UI. */
+      #modelWrap.mid { --poseS: 1.35; }
+      #modelWrap.portrait { --poseS: 1.85; }
+      #ctrl {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        bottom: auto !important;
+        width: 100% !important;
+        justify-content: center !important;
+        gap: 6px !important;
+        flex-shrink: 0;
+        padding: 3px 6px !important;
+        height: 36px !important;
+      }
+      #saveBtn {
+        position: relative !important;
+        left: auto !important;
+        bottom: auto !important;
+        transform: none !important;
+        width: 100% !important;
+        height: 38px !important;
+        font-size: 13px !important;
+        flex-shrink: 0;
+        border-radius: 14px !important;
+      }
+      #filt {
+        display: none !important;
+      }
+      #side {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        margin-top: 12px !important;
+        width: 100% !important;
+        height: auto !important;
+        flex-direction: row !important;
+        overflow-x: auto !important;
+        scrollbar-width: none;
+        padding: 6px !important;
+        gap: 4px !important;
+        flex-shrink: 0;
+        border-radius: 14px !important;
+      }
+      #side::-webkit-scrollbar { display: none; }
+      #side.slide-out { display: none !important; }
+      #sideInd { display: none !important; }
+      .side-btn {
+        height: 34px !important;
+        padding: 0 10px !important;
+        font-size: 12px !important;
+        gap: 6px !important;
+        white-space: nowrap;
+        flex-shrink: 0;
+        border-radius: 10px !important;
+      }
+      .side-btn.on {
+        background: rgba(255,255,255,.16);
+      }
+      .side-btn svg {
+        width: 15px !important;
+        height: 15px !important;
+      }
+      #panel {
+        /* Absolute bottom sheet (above ctrl/save): geometry stays stable
+           between collapsed/expanded; expanded height is fitted by JS
+           (fitExpandedPanel) to cover past her waist. Fallback 46dvh. */
+        position: absolute !important;
+        left: 10px !important;
+        right: 10px !important;
+        top: auto !important;
+        bottom: 118px !important;
+        width: auto !important;
+        height: 46dvh;
+        padding: 10px !important;
+        border-radius: 16px !important;
+        overflow: hidden !important;
+        transition: height .45s cubic-bezier(.7,0,.2,1);
+      }
+      #panel.collapsed { height: 56px; }
+      #panel.collapsed .view { visibility: hidden; }
+      #panelHandle { height: 48px; }
+      #panelHandle svg { transform: rotate(180deg); }
+      #panel.collapsed #panelHandle { height: 100%; }
+      #panel.collapsed #panelHandle svg { transform: rotate(0deg); }
+      /* Expanded sheet covers her from the waist down (above figure z5) */
+      #panel:not(.collapsed) { z-index: 20; }
+      .view {
+        inset: 56px 12px 12px !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+      }
+      /* Outfits: pin header/chips/swatch row; only the grid scrolls internally */
+      #viewOutfits {
+        overflow: hidden !important;
+      }
+      .view-hdr {
+        margin-bottom: 8px !important;
+        flex-shrink: 0;
+      }
+      .cat-chips {
+        overflow-x: auto !important;
+        flex-wrap: nowrap !important;
+        scrollbar-width: none;
+        flex-shrink: 0 !important;
+        justify-content: flex-start !important;
+        gap: 22px !important;
+      }
+      .cat-chips::-webkit-scrollbar { display: none; }
+      .cat-chip { gap: 4px !important; }
+      .cat-tile { width: 34px !important; height: 34px !important; }
+      .cat-label { font-size: 11px !important; }
+      .outfit-grid {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: auto !important;
+        margin-top: 8px !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        scrollbar-width: thin;
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 6px !important;
+      }
+      .outfit-card {
+        height: clamp(60px, 10dvh, 78px) !important;
+      }
+      #colorSwatchRow {
+        margin-bottom: 0 !important;
+      }
+      .drawer {
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
+        bottom: 10px !important;
+      }
+    }
+  </style>
+<style id="widescreen-layout">
+@media (min-width: 900px) {
+  #stage {
+    position: fixed;
+    inset: 0;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    transform: none;
+  }
+  .top-logo, .top-actions, #profile, #side, #rand, #real,
+  #panel, #ctrl, #filt, #save, #saveBtn {
+    z-index: 30;
+  }
+  #modelWrap {
+    left: 50%;
+    top: 6vh;
+    /* Ground anchor: feet plant at the scene floor line (13vh). Founder
+       directive: grounded contact over uncropped feet - shoes may pass
+       behind #ctrl; lifting the anchor made her look like she floats. */
+    bottom: 13vh;
+    height: auto;
+    width: clamp(300px, 26vw, 440px);
+    margin-left: 0;
+    transform: translateX(-50%);
+    transform-origin: 50% 55%;
+    z-index: 5;
+    overflow: visible;
+    transition: transform 0.85s cubic-bezier(.65, 0, .2, 1);
+  }
+  #modelWrap.full { transform: translateX(-50%) scale(1); }
+  #modelWrap.mid { transform: translateX(-50%) translateY(16vh) scale(1.42); }
+  #modelWrap.portrait { transform: translateX(-50%) translateY(38vh) scale(2.05); }
+
+  .top-logo { left: 28px; top: 18px; }
+  #profile {
+    left: 28px;
+    top: 84px;
+    width: clamp(310px, 23vw, 390px);
+    height: 108px;
+  }
+  #side { left: 28px; top: 206px; width: 172px; }
+  #rand { left: 28px; bottom: 120px; top: auto; width: 196px; }
+  #real {
+    left: 28px;
+    bottom: 20px;
+    top: auto;
+    width: clamp(260px, 21vw, 340px);
+  }
+
+  .top-actions { right: 28px; left: auto; top: 18px; }
+  #panel {
+    right: 28px;
+    left: auto;
+    top: 84px;
+    bottom: 94px;
+    height: auto;
+    width: clamp(300px, 23vw, 370px);
+    transition: width .45s cubic-bezier(.7,0,.2,1);
+  }
+  #panel.collapsed { width: 58px !important; }
+  #panel.collapsed .view { visibility: hidden; }
+  #panel.collapsed #panelHandle { width: 58px; height: 100%; flex-direction: column; justify-content: center; gap: 16px; }
+  #panel.collapsed #panelHandleLabel { writing-mode: vertical-rl; }
+  #panel.collapsed #panelHandle svg { transform: rotate(-90deg); }
+  #save {
+    display: flex !important;
+    bottom: 20px;
+    top: auto;
+    left: auto;
+    right: 28px;
+    width: clamp(220px, 18vw, 290px);
+    height: 52px;
+    padding: 0;
+    background: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  #saveBtn {
+    width: 100%;
+    height: 100%;
+  }
+
+  #ctrl {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 106px;
+    top: auto;
+  }
+  #filt {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 20px;
+    top: auto;
+    width: auto;
+    height: 76px;
+    gap: 14px;
+    padding: 6px 14px;
+  }
+  #filt .strip-next {
+    position: static;
+    transform: none;
+    margin-left: 6px;
+    flex-shrink: 0;
+  }
+
+  #viewOutfits .outfit-grid {
+    height: auto;
+    flex: 1;
+    min-height: 240px;
+  }
+}
+</style>
+<style id="fluid-touch-targets">
+  /* Fluid touch targets: every box containing a button resizes with the
+     screen (fluid widths / min-heights) instead of fixed small targets. */
+  .menu-item { min-height: 44px; display: flex; align-items: center; }
+  .opt-chip { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; }
+  .filt-opt { min-height: 40px; display: flex; align-items: center; }
+  .dna-var-btn { min-height: 42px; }
+  .cart-add-btn { width: 36px; height: 36px; flex-shrink: 0; }
+  .swatch { width: 40px; height: 40px; flex-shrink: 0; }
+  .prof-btn { width: 40px; height: 40px; flex-shrink: 0; }
+  .hotspot { width: 36px; height: 36px; }
+  .filt-btn { min-height: 44px; }
+  .g-sw { width: 36px; height: 36px; padding: 0; background: none !important; border: none !important; position: relative; flex-shrink: 0; }
+  .g-sw::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--sw); border: 1.5px solid rgba(255,255,255,.55); }
+  @media (min-width: 900px) {
+    /* Fluid ctrl-bar width: never collides with #real/#panel at narrow desktop widths */
+    #ctrl { width: min(592px, calc(100vw - 680px)); min-width: 320px; }
+    .ctrl-btn { min-height: 44px; }
+  }
+  @media (max-width: 899px) {
+    #ctrl, #save { z-index: 30; }
+    #ctrl { height: 48px !important; }
+    .ctrl-btn { height: 42px !important; }
+    #save { height: 44px !important; }
+    #saveBtn { height: 44px !important; }
+    .side-btn { height: 40px !important; }
+    .action-btn { width: 40px !important; height: 40px !important; }
+    .tab-btn { min-height: 38px !important; }
+  }
+  @media (max-width: 899px) and (max-height: 620px) {
+    /* Short screens: compact targets + shrink stage boxes so nothing is cut off */
+    #ctrl { height: 38px !important; }
+    .ctrl-btn { height: 32px !important; }
+    #save { height: 38px !important; }
+    #saveBtn { height: 38px !important; }
+    .side-btn { height: 34px !important; }
+    .action-btn { width: 34px !important; height: 34px !important; }
+    #modelWrap { min-height: 120px !important; }
+    #panel { bottom: 100px !important; }
+    #panel:not(.collapsed) { height: clamp(170px, 34dvh, 215px); }
+  }
+  @media (max-width: 360px) {
+    .action-btn { width: 34px !important; height: 34px !important; }
+  }
+</style>
+<style id="embedded-offset">
+  /* Embedded in the GoldBrand site (iframe): the site navbar is transparent
+     and this frame extends up behind it, so shift top-anchored UI down by
+     the navbar height. Standalone visits are unaffected (no .embedded). */
+  :root { --embed-top: 84px; }
+  @media (min-width: 900px) { :root { --embed-top: 92px; } }
+  html.embedded .top-logo { top: calc(18px + var(--embed-top)); }
+  html.embedded .top-actions { top: calc(18px + var(--embed-top)); }
+  @media (min-width: 900px) {
+    html.embedded #profile { top: calc(84px + var(--embed-top)); }
+    html.embedded #side { top: calc(206px + var(--embed-top)); }
+    html.embedded #panel { top: calc(84px + var(--embed-top)); }
+    html.embedded #modelWrap { top: calc(6vh + var(--embed-top)); }
+  }
+  @media (max-width: 899px) {
+    html.embedded #stage { padding-top: calc(8px + var(--embed-top)) !important; }
+    html.embedded .top-actions { top: calc(8px + var(--embed-top)) !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Fullscreen Scene -->
+  <div id="scene">
+    <div id="grade">
+      <div id="bg"></div>
+      <div id="tint"></div>
+    </div>
+    <div id="vignette"></div>
+  </div>
+
+  <!-- Scalable 1600x900 Stage -->
+  <div id="stage">
+
+    <!-- Top Logo & Wordmark -->
+    <div class="top-logo">
+      <div class="brand-wrap">
+        <img src="/media/logo-gb.png?v=20261217d" alt="GB" class="gb-logo-img" />
+        <span class="gold-drip" style="left:16%;top:90%;--travel:22px;--dur:7.2s;--delay:0.2s"><span class="gold-drip-stream"></span><span class="gold-drip-bulb"></span></span>
+        <span class="gold-drip" style="left:46%;top:90%;--travel:30px;--dur:9.4s;--delay:1.8s"><span class="gold-drip-stream"></span><span class="gold-drip-bulb"></span></span>
+        <span class="gold-drip" style="left:74%;top:90%;--travel:20px;--dur:8.1s;--delay:3.5s"><span class="gold-drip-stream"></span><span class="gold-drip-bulb"></span></span>
+        <span class="gold-drip" style="left:90%;top:90%;--travel:26px;--dur:10.2s;--delay:0.9s"><span class="gold-drip-stream"></span><span class="gold-drip-bulb"></span></span>
+      </div>
+      <span class="tag">GOLD STUDIO</span>
+    </div>
+
+    <!-- Top Icon Actions -->
+    <div class="top-actions">
+      <button class="action-btn glass" id="cartBtn" title="Cart">
+        <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="badge" id="cartBadge">0</span>
+      </button>
+      <button class="action-btn glass" id="favBtn" title="Favourites">
+        <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span class="badge" id="favBadge">0</span>
+      </button>
+      <button class="action-btn glass" id="libBtn" title="Saved Looks">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        <span class="badge" id="libBadge">0</span>
+      </button>
+      <button class="action-btn glass" id="moreBtn" title="More Options">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>
+      </button>
+    </div>
+
+    <!-- More Dropdown -->
+    <div id="moreMenu" class="glass">
+      <button class="menu-item" data-action="Share look">Share look</button>
+      <button class="menu-item" data-action="Export render">Export render</button>
+      <button class="menu-item" data-action="Duplicate">Duplicate</button>
+      <button class="menu-item" data-action="Settings">Settings</button>
+    </div>
+
+    <!-- Profile Card -->
+    <div id="profile" class="glass">
+      <div id="avatar"></div>
+      <div class="profile-info">
+        <div class="name-row">
+          <span id="profName">Han Seo-yeon</span>
+          <button class="prof-btn glass" id="editNameBtn" title="Edit name">
+            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button class="prof-btn glass" id="shuffleNameBtn" title="Shuffle identity">
+            <svg viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          </button>
+        </div>
+        <div class="meta-row">
+          <span id="profAge">23</span>
+          <div class="meta-div"></div>
+          <span id="profCity">Seoul, KR</span>
+          <div class="meta-div"></div>
+          <div class="weather-tip-wrap">
+            <svg style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+            <span id="profTemp">14°C</span>
+            <div class="weather-tip">Overcast · soft daylight</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Style Vertical Menu -->
+    <div id="side" class="glass">
+      <div id="sideInd" class="pill-on"></div>
+      <button class="side-btn" data-menu="DNA">
+        <svg viewBox="0 0 24 24"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/></svg>DNA
+      </button>
+      <button class="side-btn on" data-menu="Outfits">
+        <svg viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>Outfits
+      </button>
+      <button class="side-btn" data-menu="Logo">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4"/></svg>Logo
+      </button>
+      <button class="side-btn" data-menu="Details">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Details
+      </button>
+    </div>
+
+    <!-- Randomize Button -->
+    <button id="rand" class="glass">
+      <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      <span>Randomize GOLD</span>
+    </button>
+
+    <!-- Model Viewport -->
+    <div id="modelWrap" class="full">
+      <div id="shadow"></div>
+      <div id="modelInner">
+        <div id="breath">
+          <div id="figs"></div>
+          <div id="garmentOverlay" style="position:absolute;inset:0;background-size:contain;background-repeat:no-repeat;background-position:center bottom;pointer-events:none;z-index:3;"></div>
+          <div id="stageOverlays" style="position:absolute;inset:0;pointer-events:none;z-index:4;"></div>
+          <div id="logoOverlay"></div>
+          <div id="scan"></div>
+          <div id="hotspots"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel Views -->
+    <div id="panel" class="glass">
+      <button type="button" id="panelHandle" aria-expanded="true" aria-label="Collapse panel">
+        <span id="panelHandleLabel">Outfits</span>
+        <svg viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></svg>
+      </button>
+
+      <!-- 1. Outfits View -->
+      <div class="view on" id="viewOutfits">
+        <div class="view-hdr">
+          <h3>Outfits</h3>
+          <span class="note" id="outfitCountNote">8 looks</span>
+        </div>
+        <div class="cat-chips">
+          <div class="cat-chip on" data-cat="all">
+            <div class="cat-tile"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+            <span class="cat-label">All</span>
+          </div>
+          <div class="cat-chip" data-cat="corporate">
+            <div class="cat-tile"><svg viewBox="0 0 24 24"><polygon points="6 2 18 2 18 6 6 6"/><rect x="3" y="6" width="18" height="16" rx="2"/></svg></div>
+            <span class="cat-label">Corporate</span>
+          </div>
+          <div class="cat-chip" data-cat="industry">
+            <div class="cat-tile"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+            <span class="cat-label">Industry</span>
+          </div>
+        </div>
+
+        <div class="outfit-grid" id="outfitGrid"></div>
+
+        <div id="colorSwatchRow" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 10px;padding:6px 10px;border-radius:12px;background:rgba(24,22,20,0.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);flex-shrink:0;">
+          <span style="font-size:11px;color:var(--ink-2);white-space:nowrap;">Garment Tone</span>
+          <div style="display:flex;gap:6px;" id="garmentSwatches">
+            <button type="button" class="g-sw on" data-tint="none" title="Original" style="--sw:linear-gradient(135deg,#fff,#cbd5e1);"></button>
+            <button type="button" class="g-sw" data-tint="rgba(212,181,90,0.42)" title="Gold" style="--sw:#d4b55a;"></button>
+            <button type="button" class="g-sw" data-tint="rgba(20,24,33,0.45)" title="Obsidian" style="--sw:#181a20;"></button>
+            <button type="button" class="g-sw" data-tint="rgba(22,84,56,0.45)" title="Forest Green" style="--sw:#165438;"></button>
+            <button type="button" class="g-sw" data-tint="rgba(110,28,46,0.45)" title="Burgundy" style="--sw:#6e1c2e;"></button>
+            <button type="button" class="g-sw" data-tint="rgba(28,68,140,0.45)" title="Royal Blue" style="--sw:#1c448c;"></button>
+          </div>
+        </div>
+              </div>
+
+      
+      <!-- 1b. Logo Upload & Placement View -->
+      <div class="view" id="viewLogo">
+        <div class="view-hdr">
+          <h3>LOGO</h3>
+          <span class="note">drag on garment or slide</span>
+        </div>
+        <input type="file" id="logoFileInput" accept="image/*" hidden>
+        <div class="logo-btn-row">
+          <label class="logo-upload-lbl" for="logoFileInput">Upload Logo</label>
+          <button type="button" id="useGbLogoBtn" class="opt-chip">Use GB Crest</button>
+          <button type="button" id="clearLogoBtn" class="opt-chip">Clear</button>
+        </div>
+        <div style="font-size:12px;color:var(--ink-2);margin-bottom:6px;">Quick Placement</div>
+        <div id="logoPresets" class="opt-chips" style="margin-bottom:14px;">
+          <button type="button" class="opt-chip on" data-x="56" data-y="31">Left Chest</button>
+          <button type="button" class="opt-chip" data-x="44" data-y="31">Right Chest</button>
+          <button type="button" class="opt-chip" data-x="50" data-y="33">Center</button>
+          <button type="button" class="opt-chip" data-x="50" data-y="50">Apron</button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Horizontal (X)</span><span class="val" id="valLogoX">56%</span></div>
+          <input type="range" id="logoX" min="25" max="75" value="56" class="custom-range">
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Vertical (Y)</span><span class="val" id="valLogoY">31%</span></div>
+          <input type="range" id="logoY" min="20" max="65" value="31" class="custom-range">
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Logo Size</span><span class="val" id="valLogoSize">34px</span></div>
+          <input type="range" id="logoSize" min="16" max="90" value="34" class="custom-range">
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Opacity</span><span class="val" id="valLogoOp">95%</span></div>
+          <input type="range" id="logoOp" min="20" max="100" value="95" class="custom-range">
+        </div>
+      </div>
+
+      <!-- 2. Tune View (Face, Hair, Makeup, Accessories, Tattoos, Details) -->
+      <div class="view" id="viewTune">
+        <div class="view-hdr">
+          <h3 id="tuneTitle">Face</h3>
+          <span class="note">changes re-render the model</span>
+        </div>
+        <div id="tuneContent"></div>
+      </div>
+
+      <!-- 3. DNA View -->
+      <div class="view" id="viewDNA">
+        <div class="view-hdr">
+          <h3>DNA</h3>
+          <span class="note">identity seed</span>
+        </div>
+        <div class="dna-variant-row" id="dnaVariantRow">
+          <button class="dna-var-btn on" data-variant="black-woman">African XX</button>
+          <button class="dna-var-btn" data-variant="black-man">African XY</button>
+        </div>
+        <div class="dna-variant-row" id="hijabToggleRow" style="margin-top:-4px;">
+          <button class="dna-var-btn on" id="hijabToggleBtn" type="button">Hijab: ON (Default)</button>
+        </div>
+        <svg id="dnaHelix"></svg>
+        <div class="dna-data-row"><span>Identity Seed</span><strong id="dnaSeed">GS-0423-NG</strong></div>
+        <div class="dna-data-row"><span>Heritage</span><strong id="dnaHeritage">Nigerian · Black</strong></div>
+        <div class="dna-data-row"><span>Age</span><strong id="dnaAge">23</strong></div>
+        <div class="dna-data-row"><span>Eye Colour</span><strong>Dark brown</strong></div>
+        <div class="dna-data-row"><span>Hair</span><strong id="dnaHair">Natural high bun</strong></div>
+        <button class="dna-action-btn" id="reseedBtn">Re-seed identity</button>
+      </div>
+
+      <!-- 4. Body View -->
+      <div class="view" id="viewBody">
+        <div class="view-hdr">
+          <h3>BODY</h3>
+          <span class="note">proportions & posture</span>
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Height (cm)</span><span class="val" id="valHeight">168</span></div>
+          <input type="range" min="150" max="185" value="168" class="custom-range" id="rangeHeight">
+        </div>
+        <div class="slider-row" style="margin-bottom:24px;">
+          <div class="slider-labels"><span>Build</span><span class="val" id="valBuild">50</span></div>
+          <input type="range" min="0" max="100" value="50" class="custom-range" id="rangeBuild">
+        </div>
+
+        <div style="font-size:14px;color:var(--ink-2);margin-bottom:8px;">Posture</div>
+        <div class="opt-chips" id="postureChips">
+          <button class="opt-chip on">Relaxed</button>
+          <button class="opt-chip">Confident</button>
+          <button class="opt-chip">Editorial</button>
+        </div>
+
+        <div style="font-size:14px;color:var(--ink-2);margin-bottom:8px;">Framing</div>
+        <div class="opt-chips" id="framingChips">
+          <button class="opt-chip on" data-framing="full">Full body</button>
+          <button class="opt-chip" data-framing="mid">Mid shot</button>
+          <button class="opt-chip" data-framing="portrait">Portrait</button>
+        </div>
+      </div>
+
+      <!-- 5. Personality View -->
+      <div class="view" id="viewPersonality">
+        <div class="view-hdr">
+          <h3>PERSONALITY</h3>
+          <span class="note">pick up to 3</span>
+        </div>
+        <div class="opt-chips" id="traitChips"></div>
+        <svg class="radar-svg" id="radarSvg"></svg>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Openness</span><span class="val" id="valOpenness">72</span></div>
+          <input type="range" min="30" max="95" value="72" class="custom-range" id="rangeOpenness">
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Energy</span><span class="val" id="valEnergy">64</span></div>
+          <input type="range" min="30" max="95" value="64" class="custom-range" id="rangeEnergy">
+        </div>
+      </div>
+
+      <!-- 6. Story View -->
+      <div class="view" id="viewStory">
+        <div class="view-hdr">
+          <h3>STORY</h3>
+          <span class="note">auto-written from your choices</span>
+        </div>
+        <div class="story-box" id="storyBox">
+          <span id="storyText"></span><span class="typing-caret"></span>
+        </div>
+        <button class="dna-action-btn" id="rewriteStoryBtn" style="margin-top:auto;">Rewrite story</button>
+      </div>
+
+    </div>
+
+    <!-- Bottom Controls: Undo, Redo, Pose, Reset -->
+    <div id="ctrl" class="glass">
+      <button class="ctrl-btn" id="undoBtn" disabled>
+        <svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        <span>Undo</span>
+      </button>
+      <button class="ctrl-btn" id="redoBtn" disabled>
+        <svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+        <span>Redo</span>
+      </button>
+      <button class="ctrl-btn pose-btn" id="poseBtn">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+        <span id="poseLabel">Full</span>
+      </button>
+      <button class="ctrl-btn" id="resetBtn">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>Reset</span>
+      </button>
+    </div>
+
+    <!-- Realism Slider Panel -->
+    <div id="real" class="glass">
+      <div class="real-top">
+        <span>Realism</span>
+        <span id="realVal">75%</span>
+      </div>
+      <input type="range" min="0" max="100" value="75" class="custom-range" id="rangeReal">
+      <div class="real-sub">
+        <span>Stylized</span>
+        <span>Hyper Realistic</span>
+      </div>
+    </div>
+
+    <!-- Filter Dropdown & Thumbnails Panel -->
+    <div id="filt" class="glass">
+      <div class="filt-dropdown-wrap" id="filtWrap">
+        <div style="font-size:12px;color:var(--ink-3);margin-bottom:4px;">Filter</div>
+        <button class="filt-btn" id="filtBtn">
+          <span id="curFiltName">Daylight</span>
+          <svg class="chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="filt-list glass" id="filtList"></div>
+      </div>
+      <div class="thumb-strip-wrap">
+        <div class="thumb-strip" id="thumbStrip"></div>
+      </div>
+      <button class="strip-next glass" id="stripNextBtn" title="Next filters">›</button>
+    </div>
+
+    <!-- Save To Library Panel -->
+    <div id="save" class="glass">
+      <button id="saveBtn">
+        <span>Save to Library</span>
+        <div class="shine" id="btnShine"></div>
+      </button>
+    </div>
+
+    <!-- Library Drawer -->
+    <div id="lib" class="glass">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <span style="font-size:16px;font-weight:600;letter-spacing:.05em;">LIBRARY</span>
+        <span style="font-size:12px;color:var(--ink-3);" id="libCountNote">0 saved</span>
+      </div>
+      <div class="lib-cards" id="libCards">
+        <div id="libEmpty" style="font-size:14px;color:var(--ink-2);padding:30px 0;">Save a look to start your library.</div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="glass">
+      <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      <span id="toastMsg">Action complete</span>
+    </div>
+
+  </div>
+
+  <script>
+    // Asset CDN Helpers
+    const CDN = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/';
+    let modelVariant = 'black-woman';
+    let hijabOn = true; // 'black-woman' (default) | 'black-man' | 'original'
+    const MALE_AVAILABLE = new Set([1, 2, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    const H = (file, w) => {
+      const lookObj = typeof LOOKS !== 'undefined' ? LOOKS.find(l => l.file === file) : null;
+      if (lookObj && lookObj.overlayKey) {
+        const prefix = modelVariant === 'black-man' ? 'm' : (hijabOn && modelVariant === 'black-woman' ? 'fh' : 'fn');
+        return '/media/gold-studio/looks/' + prefix + '-' + lookObj.overlayKey + '.webp?v=20261218d';
+      }
+      if (lookObj && modelVariant === 'black-woman') {
+        return '/media/gold-studio/female-' + lookObj.id + '.webp?v=20261218c';
+      }
+      if (lookObj && modelVariant === 'black-man') {
+        if (MALE_AVAILABLE.has(lookObj.id)) return '/media/gold-studio/male-' + lookObj.id + '.webp?v=20261218c';
+        return '/media/gold-studio/female-' + lookObj.id + '.webp?v=20261218c';
+      }
+      return 'https://images.higgs.ai/?default=1&output=webp&url=' + encodeURIComponent(CDN + file) + '&w=' + w + '&q=85';
+    };
+
+    const BG_FILE = 'hf_20261112_034551_6394b127-5366-40a8-9c82-3c416f1161f1.png';
+    const LOOKS = [
+      { id: 1, name: 'Cloud Set', cat: 'corporate', file: 'hf_20261112_034738_73282737-acc8-41e9-a822-96c663e27b6c.png',
+        pieces: {
+          tops: [{ name: 'Half-zip sweatshirt', col: 'Oat', price: 74 }],
+          bottoms: [{ name: 'Wide sweatpants', col: 'Oat', price: 68 }],
+          full: [],
+          shoes: [{ name: 'Chunky sneakers', col: 'White', price: 120 }],
+          acc: [{ name: 'Gold hoops', col: '14k', price: 64 }]
+        }
+      },
+      { id: 2, name: 'Library Knit', cat: 'corporate', file: 'hf_20261112_034742_9a8a92fd-79ae-4163-9ffa-14ae2a68717f.png',
+        pieces: {
+          tops: [{ name: 'Cable-knit cardigan', col: 'Cream', price: 112 }, { name: 'Cotton tee', col: 'White', price: 24 }],
+          bottoms: [{ name: 'Pleated wide trousers', col: 'Heather grey', price: 98 }],
+          full: [],
+          shoes: [{ name: 'Penny loafers', col: 'Brown', price: 150 }],
+          acc: []
+        }
+      },
+      { id: 5, name: 'Night Suit', cat: 'corporate', file: 'hf_20261112_034736_aace5c5f-8c14-4b00-83ba-744dbad2e337.png',
+        pieces: {
+          tops: [{ name: 'Oversized blazer', col: 'Black', price: 240 }, { name: 'Silk camisole', col: 'Ivory', price: 82 }],
+          bottoms: [{ name: 'Straight suit trousers', col: 'Black', price: 160 }],
+          full: [],
+          shoes: [{ name: 'Pointed heels', col: 'Black', price: 190 }],
+          acc: []
+        }
+      },
+      { id: 8, name: 'Chef Coat', cat: 'industry', file: 'f-chef.webp?v=20261217d', overlayKey: 'chef',
+        pieces: { tops: [{ name: 'Double-breasted chef coat', col: 'White & black piping', price: 0 }], bottoms: [{ name: 'Tailored navy trousers', col: 'Navy', price: 0 }], full: [], shoes: [], acc: [] }
+      },
+      { id: 9, name: 'Navy Scrubs', cat: 'industry', file: 'f-scrubs.webp?v=20261217d', overlayKey: 'scrubs',
+        pieces: { tops: [{ name: 'V-neck scrub top', col: 'Clinical navy', price: 0 }], bottoms: [{ name: 'Cargo scrub trousers', col: 'Clinical navy', price: 0 }], full: [], shoes: [], acc: [] }
+      },
+      { id: 10, name: 'Lab Coat Set', cat: 'industry', file: 'f-labcoat.webp?v=20261217d', overlayKey: 'labcoat',
+        pieces: { tops: [{ name: 'Clinical lab coat', col: 'Crisp white', price: 0 }], bottoms: [{ name: 'Navy scrub set', col: 'Navy', price: 0 }], full: [], shoes: [], acc: [] }
+      },
+      { id: 11, name: 'Work Coverall', cat: 'industry', file: 'f-coverall.webp?v=20261217d', overlayKey: 'coverall',
+        pieces: { tops: [], bottoms: [], full: [{ name: 'Industrial coverall', col: 'Heavy navy', price: 0 }], shoes: [], acc: [] }
+      },
+      { id: 12, name: 'Executive Suit', cat: 'corporate', file: 'f-suit.webp?v=20261217d', overlayKey: 'suit',
+        pieces: { tops: [{ name: 'Double-breasted blazer', col: 'Obsidian black', price: 0 }], bottoms: [{ name: 'Tailored trousers', col: 'Obsidian black', price: 0 }], full: [], shoes: [], acc: [] }
+      },
+      { id: 13, name: 'Barrister Gown', cat: 'corporate', file: 'f-barrister.webp?v=20261217d', overlayKey: 'barrister',
+        pieces: { tops: [{ name: 'Barrister robe & bib', col: 'Black & white', price: 0 }], bottoms: [{ name: 'Suit trousers', col: 'Black', price: 0 }], full: [], shoes: [], acc: [] }
+      },
+      { id: 14, name: 'Navy Polo Set', cat: 'corporate', file: 'f-polo-navy.webp?v=20261217d', overlayKey: 'polo-navy',
+        pieces: { tops: [{ name: 'Everyday polo shirt', col: 'Heather navy', price: 0 }], bottoms: [{ name: 'Tailored navy trousers', col: 'Navy', price: 0 }], full: [], shoes: [], acc: [] }
+      },
+      { id: 15, name: 'White Polo Set', cat: 'corporate', file: 'f-polo-white.webp?v=20261217d', overlayKey: 'polo-white',
+        pieces: { tops: [{ name: 'Everyday polo shirt', col: 'Crisp white', price: 0 }], bottoms: [{ name: 'Tailored navy trousers', col: 'Navy', price: 0 }], full: [], shoes: [], acc: [] }
+      },
+      { id: 16, name: 'Apron & Polo', cat: 'industry', file: 'f-apron.webp?v=20261217d', overlayKey: 'apron',
+        pieces: { tops: [{ name: 'Hospitality apron & polo', col: 'Sky blue & white', price: 0 }], bottoms: [{ name: 'Tailored navy trousers', col: 'Navy', price: 0 }], full: [], shoes: [], acc: [] }
+      }
+    ];
+
+    const FILTERS = [
+      { name: 'Daylight', grade: 'none', tint: 'transparent' },
+      { name: 'Soft Film', grade: 'contrast(.92) saturate(.85) brightness(1.06)', tint: 'linear-gradient(180deg, rgba(255,226,214,.35), rgba(180,200,220,.35))' },
+      { name: 'Cool Studio', grade: 'saturate(.9) brightness(1.06) contrast(1.04)', tint: 'linear-gradient(180deg, rgba(150,190,255,.55), rgba(200,220,255,.3))' },
+      { name: 'Blue Hour', grade: 'brightness(.82) contrast(1.1) saturate(1.1)', tint: 'linear-gradient(180deg, rgba(70,60,170,.75), rgba(150,90,170,.55))' },
+      { name: 'Mono', grade: 'grayscale(1) contrast(1.12) brightness(1.03)', tint: 'transparent' },
+      { name: 'Golden Hour', grade: 'saturate(1.1) brightness(1.02)', tint: 'linear-gradient(180deg, rgba(255,180,90,.6), rgba(255,140,80,.4))' }
+    ];
+
+    const VARIANT_IDENTITIES = {
+      'black-woman': [
+        { name: 'Zainab Bello', age: 24, city: 'Abuja, NG', temp: '29°C', seed: 'GS-0423-NG', heritage: 'African XX', hair: 'Hijab · draped' },
+        { name: 'Amara Okafor', age: 23, city: 'Lagos, NG', temp: '28°C', seed: 'GS-0460-NG', heritage: 'African XX', hair: 'Natural high bun' },
+        { name: 'Tolu Adeyemi', age: 25, city: 'Lagos, NG', temp: '27°C', seed: 'GS-0497-NG', heritage: 'African XX', hair: 'Natural high bun' },
+        { name: 'Chidinma Eze', age: 22, city: 'Enugu, NG', temp: '28°C', seed: 'GS-0534-NG', heritage: 'African XX', hair: 'Natural high bun' },
+        { name: 'Kemi Balogun', age: 24, city: 'Ibadan, NG', temp: '27°C', seed: 'GS-0571-NG', heritage: 'African XX', hair: 'Natural high bun' }
+      ],
+      'black-man': [
+        { name: 'Tunde Bakare', age: 26, city: 'Lagos, NG', temp: '28°C', seed: 'GS-0812-NG', heritage: 'African XY', hair: 'Short fade · beard' },
+        { name: 'Chidi Nwosu', age: 25, city: 'Abuja, NG', temp: '29°C', seed: 'GS-0849-NG', heritage: 'African XY', hair: 'Short fade · beard' },
+        { name: 'Ibrahim Musa', age: 27, city: 'Kano, NG', temp: '30°C', seed: 'GS-0886-NG', heritage: 'African XY', hair: 'Short fade · beard' },
+        { name: 'Damilola Cole', age: 24, city: 'Lagos, NG', temp: '28°C', seed: 'GS-0923-NG', heritage: 'African XY', hair: 'Short fade · beard' },
+        { name: 'Emeka Obi', age: 26, city: 'Port Harcourt, NG', temp: '27°C', seed: 'GS-0960-NG', heritage: 'African XY', hair: 'Short fade · beard' }
+      ]
+    };
+    let IDENTITIES = VARIANT_IDENTITIES[modelVariant];
+
+    const TRAITS = ['Curious', 'Bold', 'Calm', 'Witty', 'Romantic', 'Driven', 'Playful', 'Gentle', 'Creative', 'Loyal'];
+
+    // Preload Images
+    const IMGS_1000 = LOOKS.map(l => {
+      const im = new Image();
+      im.src = H(l.file, 1000);
+      return im;
+    });
+
+    // App State
+    let S = {
+      look: 3,
+      grade: 0,
+      real: 75,
+      height: 168,
+      build: 50
+    };
+    let history = [JSON.parse(JSON.stringify(S))];
+    let histIdx = 0;
+
+    let curIdentityIdx = 0;
+    let curFraming = 'full'; // 'full' | 'mid' | 'portrait'
+    let curActiveTab = 'STYLE';
+    let curSideMenu = 'Outfits';
+    let selectedTraits = ['Curious', 'Creative', 'Gentle'];
+    let favorites = new Set();
+    let cart = new Set();
+    let savedLooks = [];
+    let filterThumbOffset = 0;
+    let swapToken = 0;
+    let toastTimer = null;
+
+    // DOM Elements
+    const bgEl = document.getElementById('bg');
+    const tintEl = document.getElementById('tint');
+    const gradeEl = document.getElementById('grade');
+    const modelWrap = document.getElementById('modelWrap');
+    const modelInner = document.getElementById('modelInner');
+    const figsEl = document.getElementById('figs');
+    const scanEl = document.getElementById('scan');
+    const hotspotsEl = document.getElementById('hotspots');
+
+    // Collapsible panel: mobile defaults collapsed (peek bar) and expands
+    // upward to cover past her waist; desktop collapses to a slim rail.
+    // Selecting an outfit on mobile auto-collapses (pickLook).
+    const panelElMain = document.getElementById('panel');
+    const panelHandle = document.getElementById('panelHandle');
+    const panelHandleLabel = document.getElementById('panelHandleLabel');
+    function isMobilePanel() { return window.matchMedia('(max-width: 899px)').matches; }
+    function setPanelCollapsed(collapsed) {
+      if (!panelElMain) return;
+      panelElMain.classList.toggle('collapsed', collapsed);
+      if (collapsed) panelElMain.style.height = '';
+      if (panelHandle) {
+        panelHandle.setAttribute('aria-expanded', String(!collapsed));
+        panelHandle.setAttribute('aria-label', collapsed ? 'Expand panel' : 'Collapse panel');
+      }
+      if (!collapsed && isMobilePanel()) fitExpandedPanel();
+    }
+    function fitExpandedPanel() {
+      if (!panelElMain || !isMobilePanel() || panelElMain.classList.contains('collapsed')) return;
+      const figs = document.getElementById('figs');
+      if (!figs) return;
+      const fr = figs.getBoundingClientRect();
+      const renderedH = Math.min(fr.height, fr.width * 1.5);
+      const waistY = fr.bottom - 0.52 * renderedH;
+      const targetTop = waistY - 0.06 * renderedH;
+      const panelBottom = panelElMain.getBoundingClientRect().bottom;
+      panelElMain.style.height = Math.max(180, panelBottom - targetTop) + 'px';
+    }
+    // Mobile pose fit: keep her head inside the viewport (just below the
+    // side menu) at Mid/Portrait zoom. Pose scale/offset live on
+    // #modelInner via --poseS/--poseY; the wrap clips overflow so legs
+    // never paint over the controls. Desktop clears the vars.
+    function fitMobilePose() {
+      const wrap = document.getElementById('modelWrap');
+      if (!wrap) return;
+      if (!isMobilePanel()) {
+        wrap.style.removeProperty('--poseY');
+        wrap.style.removeProperty('--poseS');
+        return;
+      }
+      const figs = document.getElementById('figs');
+      if (!figs) return;
+      const pose = wrap.classList.contains('portrait') ? 'portrait' : (wrap.classList.contains('mid') ? 'mid' : 'full');
+      if (pose === 'full') {
+        wrap.style.setProperty('--poseS', '1');
+        wrap.style.setProperty('--poseY', '0px');
+        return;
+      }
+      const s = pose === 'portrait' ? 1.85 : 1.35;
+      const heightVar = parseFloat(getComputedStyle(figs).getPropertyValue('--height')) || 1;
+      const renderedH = Math.min(figs.offsetHeight, figs.offsetWidth * 1.5) * heightVar;
+      const wr = wrap.getBoundingClientRect();
+      const poseY = (wr.top + 8) - (wr.bottom - renderedH * s);
+      wrap.style.setProperty('--poseS', String(s));
+      wrap.style.setProperty('--poseY', poseY.toFixed(1) + 'px');
+    }
+    if (panelHandle) {
+      panelHandle.addEventListener('click', () => {
+        setPanelCollapsed(!panelElMain.classList.contains('collapsed'));
+      });
+    }
+    if (isMobilePanel()) setPanelCollapsed(true);
+    window.addEventListener('resize', () => {
+      if (!panelElMain) return;
+      fitMobilePose();
+      if (typeof syncGarmentTint === 'function') syncGarmentTint(false);
+      if (isMobilePanel()) {
+        if (!panelElMain.classList.contains('collapsed')) fitExpandedPanel();
+      } else {
+        panelElMain.style.height = '';
+      }
+    });
+    const avatarEl = document.getElementById('avatar');
+
+    // Initialize Stage Scaling
+    function onResize() {
+      document.documentElement.style.setProperty('--s', 1);
+    }
+    window.addEventListener('resize', onResize);
+    onResize();
+
+    // Mouse Parallax
+    window.addEventListener('pointermove', (e) => {
+      const x = (e.clientX / window.innerWidth) - 0.5;
+      const y = (e.clientY / window.innerHeight) - 0.5;
+      document.documentElement.style.setProperty('--bx', (-x * 22) + 'px');
+      document.documentElement.style.setProperty('--by', (-y * 12) + 'px');
+      document.documentElement.style.setProperty('--mx', (x * 10) + 'px');
+    });
+
+    // Apply Realism
+    function applyRealism(v) {
+      document.getElementById('realVal').textContent = v + '%';
+      document.getElementById('rangeReal').style.setProperty('--p', v + '%');
+      const k = Math.max(0, (80 - v) / 80);
+      const modelReal = `saturate(${1 + k * 0.9}) contrast(${1 + k * 0.25}) blur(${k * 1.4}px) brightness(${1 + k * 0.05})`;
+      const bgReal = `blur(${k * 5}px) saturate(${1 + k * 0.5})`;
+      document.documentElement.style.setProperty('--real', modelReal);
+      bgEl.style.filter = bgReal;
+    }
+
+    // Apply Filter Grade
+    function applyFilter(idx) {
+      S.grade = idx;
+      const f = FILTERS[idx];
+      gradeEl.style.filter = f.grade;
+      tintEl.style.background = f.tint;
+      document.getElementById('curFiltName').textContent = f.name;
+
+      document.querySelectorAll('.thumb-box').forEach((box, i) => {
+        const realIdx = (filterThumbOffset + i) % FILTERS.length;
+        box.classList.toggle('on', realIdx === idx);
+      });
+    }
+
+    // Apply Body Proportions
+    function applyBodyProportions() {
+      document.documentElement.style.setProperty('--height', 1 + (S.height - 168) / 168 * 0.9);
+      document.documentElement.style.setProperty('--build', 1 + (S.build - 50) / 50 * 0.07);
+      document.getElementById('valHeight').textContent = S.height;
+      document.getElementById('valBuild').textContent = S.build;
+      document.getElementById('rangeHeight').value = S.height;
+      document.getElementById('rangeBuild').value = S.build;
+      document.getElementById('rangeHeight').style.setProperty('--p', ((S.height - 150) / 35 * 100) + '%');
+      document.getElementById('rangeBuild').style.setProperty('--p', S.build + '%');
+    }
+
+    // Update Avatar and Filter Thumbnails with Current Look Face Crop
+    function updateCrops() {
+      const look = LOOKS[S.look];
+      const url = H(look.file, 1000);
+      if (modelVariant === 'original') {
+        const ak = 98 / 360;
+        avatarEl.style.backgroundImage = `url('${url}')`;
+        avatarEl.style.backgroundSize = `${1360 * ak}px ${2048 * ak}px`;
+        avatarEl.style.backgroundPosition = `${-500 * ak}px ${-46 * ak}px`;
+        const tk = (document.querySelector('.thumb-box')?.offsetWidth || 64) / 360;
+        document.querySelectorAll('.thumb-im').forEach(tim => {
+          tim.style.backgroundImage = `url('${url}')`;
+          tim.style.backgroundSize = `${1360 * tk}px ${2048 * tk}px`;
+          tim.style.backgroundPosition = `${-500 * tk}px ${-46 * tk}px`;
+        });
+      } else {
+        avatarEl.style.backgroundImage = `url('${url}')`;
+        avatarEl.style.backgroundSize = '290% auto';
+        avatarEl.style.backgroundPosition = '50% 4%';
+        document.querySelectorAll('.thumb-im').forEach(tim => {
+          tim.style.backgroundImage = `url('${url}')`;
+          tim.style.backgroundSize = '290% auto';
+          tim.style.backgroundPosition = '50% 4%';
+        });
+      }
+    }
+
+    // Scan Line Replay
+    function rescan() {
+      scanEl.classList.remove('go');
+      void scanEl.offsetWidth;
+      scanEl.classList.add('go');
+    }
+
+    // Look Swap Animation
+    async function showLook(idx, animate = true) {
+      S.look = idx;
+      const myToken = ++swapToken;
+
+      // Update Cards on State
+      document.querySelectorAll('.outfit-card').forEach((c, i) => {
+        c.classList.toggle('on', i === idx);
+      });
+
+      // Update Fav Action Button
+      document.getElementById('favBtn').classList.toggle('active-fav', favorites.has(idx));
+
+      const figUrl = H(LOOKS[idx].file, 1000);
+      const overlayEl = document.getElementById('garmentOverlay');
+      if (overlayEl) overlayEl.style.backgroundImage = 'none';
+      if (typeof syncGarmentTint === 'function') syncGarmentTint(animate);
+
+      if (animate) {
+        try { await IMGS_1000[idx].decode(); } catch {}
+        if (myToken !== swapToken) return;
+
+        const existing = Array.from(figsEl.querySelectorAll('.fig'));
+        existing.slice(0, -1).forEach(f => f.remove());
+
+        const newFig = document.createElement('div');
+        newFig.className = 'fig in';
+        newFig.style.backgroundImage = `url('${figUrl}')`;
+        figsEl.appendChild(newFig);
+
+        rescan();
+
+        const cleanupFigs = () => {
+          existing.forEach(f => f.remove());
+          newFig.classList.remove('in');
+        };
+        newFig.addEventListener('animationend', cleanupFigs, { once: true });
+        setTimeout(cleanupFigs, 1120);
+      } else {
+        figsEl.innerHTML = '';
+        const fig = document.createElement('div');
+        fig.className = 'fig';
+        fig.style.backgroundImage = `url('${figUrl}')`;
+        figsEl.appendChild(fig);
+      }
+
+      updateCrops();
+      renderAccordion();
+      renderHotspots();
+    }
+
+    function commitHistory() {
+      history = history.slice(0, histIdx + 1);
+      history.push(JSON.parse(JSON.stringify(S)));
+      histIdx = history.length - 1;
+      updateUndoRedoButtons();
+    }
+
+    function updateUndoRedoButtons() {
+      document.getElementById('undoBtn').disabled = histIdx <= 0;
+      document.getElementById('redoBtn').disabled = histIdx >= history.length - 1;
+    }
+
+    function pickLook(idx) {
+      if (idx === S.look) return;
+      showLook(idx, true);
+      commitHistory();
+      if (panelHandleLabel) panelHandleLabel.textContent = LOOKS[idx].name;
+      if (isMobilePanel()) setPanelCollapsed(true);
+    }
+
+    // Render Hotspots — garment pointers removed by founder request (2026-12-17).
+    // Piece details remain available in the Details view accordion.
+    function renderHotspots() {
+      if (hotspotsEl) hotspotsEl.innerHTML = '';
+    }
+
+    // Accordion Logic
+    function renderAccordion() {
+      if (!document.getElementById('outfitAccordion')) return;
+      const look = LOOKS[S.look];
+      document.querySelectorAll('.acc-row').forEach(row => {
+        const part = row.getAttribute('data-part');
+        const items = look.pieces[part] || [];
+        const cntEl = row.querySelector('.part-cnt');
+        cntEl.textContent = `· ${items.length}`;
+
+        const bodyEl = row.querySelector('.acc-body');
+        bodyEl.innerHTML = '';
+        if (items.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.padding = '8px 0';
+          empty.style.fontSize = '13px';
+          empty.style.color = 'var(--ink-3)';
+          empty.textContent = 'Nothing in this look';
+          bodyEl.appendChild(empty);
+        } else {
+          items.forEach(item => {
+            const line = document.createElement('div');
+            line.className = 'piece-item';
+            const itemKey = `${item.name}-${item.col}`;
+            const inCart = cart.has(itemKey);
+
+            line.innerHTML = `
+              <div class="piece-meta">
+                <span class="piece-name">${item.name}</span>
+                <span class="piece-sub">${item.col}</span>
+              </div>
+              <div class="piece-right">
+                <span class="piece-price">$${item.price}</span>
+                <button class="cart-add-btn ${inCart ? 'in-cart' : ''}">${inCart ? '✓' : '+'}</button>
+              </div>
+            `;
+            line.querySelector('.cart-add-btn').addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleCart(itemKey, item.name);
+            });
+            bodyEl.appendChild(line);
+          });
+        }
+      });
+    }
+
+    function openAccordionRow(part) {
+      document.querySelectorAll('.acc-row').forEach(row => {
+        if (row.getAttribute('data-part') === part) {
+          row.classList.toggle('open');
+        } else {
+          row.classList.remove('open');
+        }
+      });
+    }
+
+    document.querySelectorAll('.acc-hdr').forEach(hdr => {
+      hdr.addEventListener('click', () => {
+        const row = hdr.closest('.acc-row');
+        const wasOpen = row.classList.contains('open');
+        document.querySelectorAll('.acc-row').forEach(r => r.classList.remove('open'));
+        if (!wasOpen) row.classList.add('open');
+      });
+    });
+
+    // Cart Logic
+    function toggleCart(key, name) {
+      if (cart.has(key)) {
+        cart.delete(key);
+        showToast(`Removed ${name} from cart`);
+      } else {
+        cart.add(key);
+        showToast('Added to cart');
+      }
+      renderAccordion();
+      const badge = document.getElementById('cartBadge');
+      badge.textContent = cart.size;
+      badge.classList.toggle('show', cart.size > 0);
+      badge.classList.remove('bump');
+      void badge.offsetWidth;
+      badge.classList.add('bump');
+    }
+
+    // Favourites Logic
+    function toggleFavorite(lookIdx) {
+      if (favorites.has(lookIdx)) {
+        favorites.delete(lookIdx);
+        showToast('Removed from favourites');
+      } else {
+        favorites.add(lookIdx);
+        showToast('Added to favourites');
+      }
+      document.getElementById('favBtn').classList.toggle('active-fav', favorites.has(S.look));
+      const badge = document.getElementById('favBadge');
+      badge.textContent = favorites.size;
+      badge.classList.toggle('show', favorites.size > 0);
+      badge.classList.remove('bump');
+      void badge.offsetWidth;
+      badge.classList.add('bump');
+
+      document.querySelectorAll('.outfit-card').forEach((c, idx) => {
+        const star = c.querySelector('.fav-star');
+        star.classList.toggle('show', favorites.has(idx));
+      });
+    }
+
+    // Category Filter Chips
+    document.querySelectorAll('.cat-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('on'));
+        chip.classList.add('on');
+        const cat = chip.getAttribute('data-cat');
+
+        let matchCount = 0;
+        let visibleIdx = 0;
+        document.querySelectorAll('.outfit-card').forEach((card) => {
+          const idx = parseInt(card.dataset.idx, 10);
+          const l = LOOKS[idx];
+          const matches = (cat === 'all' || l.cat === cat);
+          if (matches) {
+            matchCount++;
+            card.style.display = 'block';
+            card.classList.remove('out');
+            card.style.animation = `cardIn .5s cubic-bezier(.2,.7,.2,1) ${visibleIdx * 45}ms forwards`;
+            visibleIdx++;
+          } else {
+            card.classList.add('out');
+            setTimeout(() => { if (card.classList.contains('out')) card.style.display = 'none'; }, 300);
+          }
+        });
+        document.getElementById('outfitCountNote').textContent = `${matchCount} ${matchCount === 1 ? 'look' : 'looks'}`;
+        scheduleFitOutfitGrid();
+        setTimeout(scheduleFitOutfitGrid, 330);
+      });
+    });
+
+    // Populate Outfit Grid (re-callable on DNA model switch)
+    const gridEl = document.getElementById('outfitGrid');
+    function renderOutfitGrid() {
+      gridEl.innerHTML = '';
+      let visibleCount = 0;
+      const activeCat = document.querySelector('.cat-chip.on')?.getAttribute('data-cat') || 'all';
+      LOOKS.forEach((l, idx) => {
+        if (modelVariant === 'black-man' && !MALE_AVAILABLE.has(l.id)) return;
+        const card = document.createElement('div');
+        card.className = `outfit-card ${idx === S.look ? 'on' : ''}`;
+        card.dataset.idx = idx;
+        const matches = (activeCat === 'all' || l.cat === activeCat);
+        card.style.display = matches ? 'block' : 'none';
+        if (matches) visibleCount++;
+        card.innerHTML = `
+          <div class="card-im" style="background-image:url('${H(l.file, 360)}')"></div>
+          <div class="card-tag">${l.name}</div>
+          <div class="fav-star ${favorites.has(idx) ? 'show' : ''}"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        `;
+        card.addEventListener('click', () => pickLook(idx));
+        card.addEventListener('dblclick', () => toggleFavorite(idx));
+        gridEl.appendChild(card);
+      });
+      document.getElementById('outfitCountNote').textContent = `${visibleCount} ${visibleCount === 1 ? 'look' : 'looks'}`;
+      scheduleFitOutfitGrid();
+    }
+
+    // Dynamic grid fit: columns/rows sized to the panel at any screen size.
+    // Preserves today's proportions (desktop 90x142, mobile ~81x78) and column
+    // counts at standard sizes (3 desktop / 4 mobile); adapts in between.
+    // When all visible rows fit the panel height they stretch/shrink to fill
+    // it exactly (no half-cut row, no dead space); otherwise natural card
+    // height with internal scroll + row snap (CSS scroll-snap on .outfit-grid).
+    let fitScheduled = false;
+    let lastFitSignature = '';
+    function scheduleFitOutfitGrid() {
+      if (fitScheduled) return;
+      fitScheduled = true;
+      requestAnimationFrame(() => { fitScheduled = false; fitOutfitGrid(); });
+    }
+    function fitOutfitGrid() {
+      const grid = gridEl;
+      if (!grid || !grid.clientWidth || !grid.clientHeight) return;
+      const visible = [...grid.querySelectorAll('.outfit-card')].filter(c => c.style.display !== 'none');
+      if (!visible.length) return;
+      const cs = getComputedStyle(grid);
+      const gap = parseFloat(cs.columnGap) || 10;
+      const rowGap = parseFloat(cs.rowGap) || gap;
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const availW = grid.clientWidth - padX;
+      const availH = grid.clientHeight - padY;
+      if (availW < 80 || availH < 60) return;
+      const mobile = window.matchMedia('(max-width: 899px)').matches;
+      const minCardW = 72;
+      const ratio = mobile ? (78 / 81) : (142 / 90);
+      const cols = Math.max(2, Math.min(mobile ? 8 : 3, Math.floor((availW + gap) / (minCardW + gap))));
+      grid.style.setProperty('grid-template-columns', `repeat(${cols}, 1fr)`, 'important');
+      const cardW = (availW - (cols - 1) * gap) / cols;
+      const rows = Math.ceil(visible.length / cols);
+      const naturalH = Math.round(cardW * ratio);
+      const fitH = Math.floor((availH - (rows - 1) * rowGap) / rows);
+      let cardH;
+      if (fitH >= naturalH * 0.7) {
+        cardH = Math.min(fitH, Math.round(naturalH * 1.5));
+      } else {
+        cardH = Math.min(naturalH, availH);
+      }
+      cardH = Math.max(cardH, 48);
+      const signature = [cols, cardH, availW, availH, visible.length].join('|');
+      if (signature === lastFitSignature) return;
+      lastFitSignature = signature;
+      visible.forEach(c => c.style.setProperty('height', cardH + 'px', 'important'));
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      // Observe grid + panel. Safe against oscillation because
+      // scrollbar-gutter:stable keeps clientWidth constant when the
+      // scrollbar toggles, and lastFitSignature skips redundant writes.
+      const fitObserver = new ResizeObserver(() => {
+        scheduleFitOutfitGrid();
+        if (typeof fitFilterStrip === 'function') fitFilterStrip();
+        if (typeof fitMobileGround === 'function') fitMobileGround();
+      });
+      fitObserver.observe(gridEl);
+      const panelEl = document.getElementById('panel');
+      if (panelEl) fitObserver.observe(panelEl);
+    }
+    window.addEventListener('resize', scheduleFitOutfitGrid);
+    window.addEventListener('resize', () => { if (typeof fitFilterStrip === 'function') fitFilterStrip(); });
+    window.addEventListener('resize', () => { if (typeof fitMobileGround === 'function') fitMobileGround(); });
+    renderOutfitGrid();
+
+    // Toast
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+    }
+
+    // Top Tabs & View Swapping
+    const tabInd = document.getElementById('tabInd');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    function setTab(tabName) {
+      curActiveTab = tabName;
+      tabBtns.forEach(b => {
+        const match = b.getAttribute('data-tab') === tabName;
+        b.classList.toggle('on', match);
+        if (match) {
+          if (tabInd) { tabInd.style.left = b.offsetLeft + 'px'; tabInd.style.width = b.offsetWidth + 'px'; }
+        }
+      });
+
+      // Slide Side Menu and Randomize if not STYLE
+      const isStyle = (tabName === 'STYLE');
+      document.getElementById('side').classList.toggle('slide-out', !isStyle);
+      document.getElementById('rand').classList.toggle('slide-out', !isStyle);
+
+      // Swap views
+      document.querySelectorAll('.view').forEach(v => { v.classList.remove('on'); v.scrollTop = 0; });
+      if (tabName === 'DNA') document.getElementById('viewDNA').classList.add('on');
+      else if (tabName === 'BODY') document.getElementById('viewBody').classList.add('on');
+      else if (tabName === 'PERSONALITY') document.getElementById('viewPersonality').classList.add('on');
+      else if (tabName === 'STORY') {
+        document.getElementById('viewStory').classList.add('on');
+        typeStory();
+      } else {
+        // STYLE tab routes based on curSideMenu
+        if (curSideMenu === 'Outfits') document.getElementById('viewOutfits').classList.add('on');
+        else if (curSideMenu === 'Body') document.getElementById('viewBody').classList.add('on');
+        else openTuneView(curSideMenu);
+      }
+    }
+
+    tabBtns.forEach(b => {
+      b.addEventListener('click', () => setTab(b.getAttribute('data-tab')));
+    });
+
+    // Style Side Menu
+    const sideInd = document.getElementById('sideInd');
+    const sideBtns = document.querySelectorAll('.side-btn');
+    function setSideMenu(menuName, fromUser = false) {
+      curSideMenu = menuName;
+      if (fromUser && panelElMain?.classList.contains('collapsed')) setPanelCollapsed(false);
+      if (panelHandleLabel) panelHandleLabel.textContent = menuName;
+      sideBtns.forEach(b => {
+        const match = b.getAttribute('data-menu') === menuName;
+        b.classList.toggle('on', match);
+        if (match) {
+          sideInd.style.top = b.offsetTop + 'px';
+        }
+      });
+
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+      if (menuName === 'Outfits') {
+        document.getElementById('viewOutfits').classList.add('on');
+      } else if (menuName === 'Logo') {
+        document.getElementById('viewLogo').classList.add('on');
+      } else if (menuName === 'DNA') {
+        document.getElementById('viewDNA').classList.add('on');
+        if (typeof drawHelix === 'function') drawHelix();
+      } else if (menuName === 'Body') {
+        document.getElementById('viewBody').classList.add('on');
+      } else {
+        openTuneView(menuName);
+      }
+    }
+    sideBtns.forEach(b => {
+      b.addEventListener('click', () => setSideMenu(b.getAttribute('data-menu'), true));
+    });
+
+    // Tune Views Builder
+    const TUNE_SPECS = {
+      Face: {
+        presets: ['Soft', 'Defined', 'Natural', 'Sculpted'],
+        sliders: [{ name: 'Smile', val: 35 }, { name: 'Jawline', val: 50 }, { name: 'Freckles', val: 10 }]
+      },
+      Hair: {
+        swatches: ['#14110f', '#3b2a20', '#6b4a35', '#a07c5a', '#d9c3a1'],
+        presets: ['High bun', 'Low bun', 'Long straight', 'Bob', 'Ponytail'],
+        sliders: [{ name: 'Volume', val: 60 }, { name: 'Shine', val: 70 }]
+      },
+      Makeup: {
+        swatches: ['#e8b4a8', '#d98c8c', '#b5525e', '#8e3c4a'],
+        presets: ['No-makeup', 'Glass skin', 'Soft glam', 'Editorial'],
+        sliders: [{ name: 'Blush', val: 30 }, { name: 'Lip tint', val: 45 }, { name: 'Glow', val: 55 }]
+      },
+      Accessories: {
+        multi: true,
+        label: 'Add items',
+        options: ['Gold hoops', 'Silver chain', 'Shoulder bag', 'Sunglasses', 'Watch', 'Hair clip']
+      },
+      Tattoos: {
+        presets: ['None', 'Fine line', 'Floral', 'Script', 'Minimal dots'],
+        sliders: [{ name: 'Opacity', val: 40 }]
+      },
+      Details: {
+        presets: ['Studio', 'Natural', 'Cinematic'],
+        sliders: [{ name: 'Skin texture', val: 70 }, { name: 'Fabric detail', val: 80 }, { name: 'Lighting softness', val: 60 }]
+      }
+    };
+    const tuneState = {};
+    applyTuneVisuals();
+
+
+    function applyTuneVisuals() {
+      const hairVol = tuneState['Hair']?.['Volume'] ?? 55;
+      const faceWarmth = tuneState['Face']?.['Warmth'] ?? 50;
+      const makeupBlush = tuneState['Makeup']?.['Blush'] ?? 40;
+      const detailsSharp = tuneState['Details']?.['Clarity'] ?? 50;
+      const bright = 0.96 + (hairVol - 50) * 0.002 + (faceWarmth - 50) * 0.0015;
+      const sat = 1 + (makeupBlush - 40) * 0.004;
+      const cont = 1 + (detailsSharp - 50) * 0.004;
+      document.documentElement.style.setProperty(
+        '--tune',
+        `brightness(${bright.toFixed(3)}) saturate(${sat.toFixed(3)}) contrast(${cont.toFixed(3)})`
+      );
+      const ov = document.getElementById('stageOverlays');
+      if (!ov) return;
+      let svgParts = '';
+      
+      if (tuneState['Tattoos'] && (tuneState['Tattoos'].preset > 0 || (tuneState['Tattoos']['Opacity'] ?? 0) > 20)) {
+        const op = ((tuneState['Tattoos']['Opacity'] ?? 65) / 100 * 0.55).toFixed(2);
+        svgParts += `<svg viewBox="0 0 440 663" style="position:absolute;inset:0;width:100%;height:100%;opacity:${op};"><path d="M168 215 c4 -8 12 -6 10 4 c-2 8 -10 12 -6 20 c4 6 10 2 8 -4" stroke="#18181b" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="174" cy="222" r="2.2" fill="#18181b"/></svg>`;
+      }
+      if (tuneState['Accessories']?.selected?.has('Sunglasses')) {
+        svgParts += `<svg viewBox="0 0 440 663" style="position:absolute;inset:0;width:100%;height:100%;"><rect x="200" y="66" width="17" height="10" rx="4" fill="#111" stroke="#d4b55a" stroke-width="1"/><rect x="223" y="66" width="17" height="10" rx="4" fill="#111" stroke="#d4b55a" stroke-width="1"/><line x1="217" y1="70" x2="223" y2="70" stroke="#d4b55a" stroke-width="1.2"/></svg>`;
+      }
+      ov.innerHTML = svgParts;
+    }
+
+    function openTuneView(name) {
+      document.getElementById('viewTune').classList.add('on');
+      document.getElementById('tuneTitle').textContent = name;
+      const spec = TUNE_SPECS[name];
+      const wrap = document.getElementById('tuneContent');
+      wrap.innerHTML = '';
+      if (!tuneState[name]) tuneState[name] = {};
+
+      // Swatches
+      if (spec.swatches) {
+        const sw = document.createElement('div');
+        sw.className = 'swatches';
+        spec.swatches.forEach((c, idx) => {
+          const s = document.createElement('div');
+          s.className = `swatch ${tuneState[name].swatch === idx || (!tuneState[name].swatch && idx === 0) ? 'on' : ''}`;
+          s.style.background = c;
+          s.addEventListener('click', () => {
+            sw.querySelectorAll('.swatch').forEach(x => x.classList.remove('on'));
+            s.classList.add('on');
+            tuneState[name].swatch = idx;
+            rescan();
+          });
+          sw.appendChild(s);
+        });
+        wrap.appendChild(sw);
+      }
+
+      // Presets
+      if (spec.presets) {
+        const oc = document.createElement('div');
+        oc.className = 'opt-chips';
+        spec.presets.forEach((p, idx) => {
+          const chip = document.createElement('button');
+          chip.className = `opt-chip ${tuneState[name].preset === idx || (!tuneState[name].preset && idx === 0) ? 'on' : ''}`;
+          chip.textContent = p;
+          chip.addEventListener('click', () => {
+            oc.querySelectorAll('.opt-chip').forEach(x => x.classList.remove('on'));
+            chip.classList.add('on');
+            tuneState[name].preset = idx;
+            rescan();
+            showToast(`${name}: ${p}`);
+          });
+          oc.appendChild(chip);
+        });
+        wrap.appendChild(oc);
+      }
+
+      // Multi-select Accessories
+      if (spec.multi) {
+        const lbl = document.createElement('div');
+        lbl.style.fontSize = '14px';
+        lbl.style.color = 'var(--ink-2)';
+        lbl.style.marginBottom = '8px';
+        lbl.textContent = spec.label;
+        wrap.appendChild(lbl);
+
+        const oc = document.createElement('div');
+        oc.className = 'opt-chips';
+        if (!tuneState[name].selected) tuneState[name].selected = new Set(['Gold hoops']);
+        spec.options.forEach(opt => {
+          const chip = document.createElement('button');
+          chip.className = `opt-chip ${tuneState[name].selected.has(opt) ? 'on' : ''}`;
+          chip.textContent = opt;
+          chip.addEventListener('click', () => {
+            if (tuneState[name].selected.has(opt)) tuneState[name].selected.delete(opt);
+            else tuneState[name].selected.add(opt);
+            chip.classList.toggle('on', tuneState[name].selected.has(opt));
+            applyTuneVisuals();
+            rescan();
+          });
+          oc.appendChild(chip);
+        });
+        wrap.appendChild(oc);
+      }
+
+      // Sliders
+      if (spec.sliders) {
+        spec.sliders.forEach(s => {
+          const row = document.createElement('div');
+          row.className = 'slider-row';
+          const curV = tuneState[name][s.name] ?? s.val;
+          row.innerHTML = `
+            <div class="slider-labels"><span>${s.name}</span><span class="val">${curV}</span></div>
+            <input type="range" min="0" max="100" value="${curV}" class="custom-range">
+          `;
+          const rng = row.querySelector('.custom-range');
+          rng.style.setProperty('--p', curV + '%');
+          rng.addEventListener('input', () => {
+            row.querySelector('.val').textContent = rng.value;
+            rng.style.setProperty('--p', rng.value + '%');
+            tuneState[name][s.name] = parseInt(rng.value);
+            applyTuneVisuals();
+          });
+          rng.addEventListener('change', () => {
+            rescan();
+          });
+          wrap.appendChild(row);
+        });
+      }
+    }
+
+    // Framing / Pose Logic
+    function setFraming(framing) {
+      curFraming = framing;
+      modelWrap.className = framing;
+      const labelMap = { full: 'Full', mid: 'Mid', portrait: 'Portrait' };
+      document.getElementById('poseLabel').textContent = labelMap[framing];
+      document.querySelectorAll('#framingChips .opt-chip').forEach(c => {
+        c.classList.toggle('on', c.getAttribute('data-framing') === framing);
+      });
+      fitMobilePose();
+    }
+
+    document.getElementById('poseBtn').addEventListener('click', () => {
+      const order = ['full', 'mid', 'portrait'];
+      const nextIdx = (order.indexOf(curFraming) + 1) % order.length;
+      setFraming(order[nextIdx]);
+    });
+
+    document.querySelectorAll('#framingChips .opt-chip').forEach(c => {
+      c.addEventListener('click', () => setFraming(c.getAttribute('data-framing')));
+    });
+
+    document.querySelectorAll('#postureChips .opt-chip').forEach(c => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('#postureChips .opt-chip').forEach(x => x.classList.remove('on'));
+        c.classList.add('on');
+        rescan();
+      });
+    });
+
+    // Body Sliders
+    const rangeH = document.getElementById('rangeHeight');
+    rangeH.addEventListener('input', () => {
+      S.height = parseInt(rangeH.value);
+      applyBodyProportions();
+    });
+    rangeH.addEventListener('change', () => commitHistory());
+
+    const rangeB = document.getElementById('rangeBuild');
+    rangeB.addEventListener('input', () => {
+      S.build = parseInt(rangeB.value);
+      applyBodyProportions();
+    });
+    rangeB.addEventListener('change', () => commitHistory());
+
+    // Profile Card Name Edit & Shuffle
+    const profName = document.getElementById('profName');
+    const editNameBtn = document.getElementById('editNameBtn');
+    editNameBtn.addEventListener('click', () => {
+      if (profName.isContentEditable) {
+        profName.contentEditable = 'false';
+        profName.classList.remove('editing');
+        showToast('Name updated');
+      } else {
+        profName.contentEditable = 'true';
+        profName.classList.add('editing');
+        profName.focus();
+        document.execCommand('selectAll', false, null);
+      }
+    });
+    profName.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        profName.contentEditable = 'false';
+        profName.classList.remove('editing');
+        showToast('Name updated');
+      }
+    });
+
+    let shuffleRot = 0;
+    const shuffleBtn = document.getElementById('shuffleNameBtn');
+    shuffleBtn.addEventListener('click', () => {
+      shuffleRot += 180;
+      shuffleBtn.style.transform = `rotate(${shuffleRot}deg)`;
+      curIdentityIdx = (curIdentityIdx + 1) % IDENTITIES.length;
+      const target = IDENTITIES[curIdentityIdx];
+
+      // 14 frames scrambling
+      let frame = 0;
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+      const timer = setInterval(() => {
+        frame++;
+        if (frame < 14) {
+          profName.textContent = target.name.split('').map(c => c === ' ' ? ' ' : chars[Math.floor(Math.random() * chars.length)]).join('');
+        } else {
+          clearInterval(timer);
+          profName.textContent = target.name;
+          document.getElementById('profAge').textContent = target.age;
+          document.getElementById('profCity').textContent = target.city;
+          document.getElementById('profTemp').textContent = target.temp;
+          document.getElementById('dnaSeed').textContent = target.seed;
+          document.getElementById('dnaAge').textContent = target.age;
+        }
+      }, 40);
+    });
+
+    document.getElementById('reseedBtn').addEventListener('click', () => {
+      shuffleBtn.click();
+      rescan();
+    });
+
+    // Animated DNA Helix SVG
+    const helixSvg = document.getElementById('dnaHelix');
+    let helixT = 0;
+    function drawHelix() {
+      helixT += 0.03;
+      let html = '';
+      for (let i = 0; i < 26; i++) {
+        const x = 12 + i * 11;
+        const angle = i * 0.42 + helixT;
+        const sin = Math.sin(angle);
+        const cos = Math.cos(angle);
+        const y1 = 60 + sin * 38;
+        const y2 = 60 - sin * 38;
+        const depth1 = (cos + 1) / 2;
+        const depth2 = (-cos + 1) / 2;
+
+        const r1 = 2 + depth1 * 2.4;
+        const a1 = 0.4 + depth1 * 0.6;
+        const r2 = 2 + depth2 * 2.4;
+        const a2 = 0.4 + depth2 * 0.6;
+        const rungA = 0.15 + depth1 * 0.25;
+
+        html += `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="rgba(255,255,255,${rungA})" stroke-width="1.2"/>`;
+        html += `<circle cx="${x}" cy="${y1}" r="${r1}" fill="rgba(255,255,255,${a1})"/>`;
+        html += `<circle cx="${x}" cy="${y2}" r="${r2}" fill="rgba(255,255,255,${a2})"/>`;
+      }
+      helixSvg.innerHTML = html;
+      requestAnimationFrame(drawHelix);
+    }
+    drawHelix();
+
+    // Personality Trait Chips & 5-Axis Radar
+    const traitChipsWrap = document.getElementById('traitChips');
+    TRAITS.forEach(t => {
+      const chip = document.createElement('button');
+      chip.className = `opt-chip ${selectedTraits.includes(t) ? 'on' : ''}`;
+      chip.textContent = t;
+      chip.addEventListener('click', () => {
+        if (selectedTraits.includes(t)) {
+          if (selectedTraits.length > 1) {
+            selectedTraits = selectedTraits.filter(x => x !== t);
+          }
+        } else {
+          if (selectedTraits.length >= 3) {
+            selectedTraits.shift();
+          }
+          selectedTraits.push(t);
+        }
+        traitChipsWrap.querySelectorAll('.opt-chip').forEach(c => {
+          c.classList.toggle('on', selectedTraits.includes(c.textContent));
+        });
+        drawRadar();
+      });
+      traitChipsWrap.appendChild(chip);
+    });
+
+    const radarSvg = document.getElementById('radarSvg');
+    function drawRadar() {
+      const cx = 125, cy = 105, r = 78;
+      const axes = ['Openness', 'Energy', 'Warmth', 'Focus', 'Humour'];
+      let html = '';
+
+      // Concentric pentagons
+      [0.25, 0.5, 0.75, 1].forEach(pct => {
+        let pts = [];
+        for (let a = 0; a < 5; a++) {
+          const angle = (a * 2 * Math.PI / 5) - Math.PI / 2;
+          pts.push(`${cx + Math.cos(angle) * r * pct},${cy + Math.sin(angle) * r * pct}`);
+        }
+        html += `<polygon points="${pts.join(' ')}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1"/>`;
+      });
+
+      // Axis lines & labels
+      for (let a = 0; a < 5; a++) {
+        const angle = (a * 2 * Math.PI / 5) - Math.PI / 2;
+        const x2 = cx + Math.cos(angle) * r;
+        const y2 = cy + Math.sin(angle) * r;
+        const lx = cx + Math.cos(angle) * (r + 14);
+        const ly = cy + Math.sin(angle) * (r + 14);
+        html += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,.2)" stroke-width="1"/>`;
+        html += `<text x="${lx}" y="${ly + 4}" fill="rgba(255,255,255,.7)" font-size="11" text-anchor="middle">${axes[a]}</text>`;
+      }
+
+      // Compute deterministic values from traits
+      let seedVal = selectedTraits.reduce((acc, t) => acc + t.charCodeAt(0), 0);
+      let values = [
+        parseInt(document.getElementById('rangeOpenness').value),
+        parseInt(document.getElementById('rangeEnergy').value),
+        35 + (seedVal * 11) % 55,
+        40 + (seedVal * 17) % 50,
+        30 + (seedVal * 23) % 60
+      ];
+
+      let valPts = [];
+      for (let a = 0; a < 5; a++) {
+        const angle = (a * 2 * Math.PI / 5) - Math.PI / 2;
+        const dist = r * (values[a] / 100);
+        valPts.push(`${cx + Math.cos(angle) * dist},${cy + Math.sin(angle) * dist}`);
+      }
+      html += `<polygon points="${valPts.join(' ')}" fill="rgba(255,255,255,.28)" stroke="#fff" stroke-width="1.5"/>`;
+      radarSvg.innerHTML = html;
+    }
+    drawRadar();
+
+    document.getElementById('rangeOpenness').addEventListener('input', (e) => {
+      document.getElementById('valOpenness').textContent = e.target.value;
+      e.target.style.setProperty('--p', e.target.value + '%');
+      drawRadar();
+    });
+    document.getElementById('rangeEnergy').addEventListener('input', (e) => {
+      document.getElementById('valEnergy').textContent = e.target.value;
+      e.target.style.setProperty('--p', e.target.value + '%');
+      drawRadar();
+    });
+
+    // Story Typewriter
+    let storyTypingTimer = null;
+    function typeStory() {
+      if (storyTypingTimer) clearInterval(storyTypingTimer);
+      const name = profName.textContent.trim();
+      const city = document.getElementById('profCity').textContent;
+      const lookName = LOOKS[S.look].name.toLowerCase();
+      const t1 = selectedTraits[0] ? selectedTraits[0].toLowerCase() : 'curious';
+      const t2 = selectedTraits[1] ? selectedTraits[1].toLowerCase() : 'creative';
+      const t3 = selectedTraits[2] ? selectedTraits[2].toLowerCase() : 'gentle';
+
+      const fullStory = `${name} is ${S.height} cm of ${t1} energy from ${city}. Mornings start with a long walk along the river in her ${lookName} look; friends call her ${t2} and a little ${t3}. She collects film cameras, keeps a sketchbook of strangers' outfits, and is saving for a studio of her own.`;
+
+      const targetEl = document.getElementById('storyText');
+      targetEl.textContent = '';
+      let idx = 0;
+      storyTypingTimer = setInterval(() => {
+        if (idx < fullStory.length) {
+          targetEl.textContent += fullStory.substr(idx, 2);
+          idx += 2;
+        } else {
+          clearInterval(storyTypingTimer);
+        }
+      }, 22);
+    }
+
+    document.getElementById('rewriteStoryBtn').addEventListener('click', () => {
+      // Pick 3 random traits
+      const shuffled = [...TRAITS].sort(() => 0.5 - Math.random());
+      selectedTraits = shuffled.slice(0, 3);
+      traitChipsWrap.querySelectorAll('.opt-chip').forEach(c => {
+        c.classList.toggle('on', selectedTraits.includes(c.textContent));
+      });
+      drawRadar();
+      typeStory();
+    });
+
+    // Undo / Redo / Reset
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (histIdx > 0) {
+        histIdx--;
+        applySnapshot(history[histIdx]);
+      }
+    });
+    document.getElementById('redoBtn').addEventListener('click', () => {
+      if (histIdx < history.length - 1) {
+        histIdx++;
+        applySnapshot(history[histIdx]);
+      }
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      S = { look: 0, grade: 0, real: 75, height: 168, build: 50 };
+      setFraming('full');
+      applySnapshot(S);
+      commitHistory();
+      showToast('Reset to default');
+    });
+
+    function applySnapshot(snap) {
+      S = JSON.parse(JSON.stringify(snap));
+      showLook(S.look, true);
+      applyFilter(S.grade);
+      applyRealism(S.real);
+      applyBodyProportions();
+      document.getElementById('rangeReal').value = S.real;
+      updateUndoRedoButtons();
+    }
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        document.getElementById('undoBtn').click();
+      } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        document.getElementById('redoBtn').click();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const prev = (S.look - 1 + LOOKS.length) % LOOKS.length;
+        pickLook(prev);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        const next = (S.look + 1) % LOOKS.length;
+        pickLook(next);
+      }
+    });
+
+    // Realism Slider Event
+    const rangeReal = document.getElementById('rangeReal');
+    rangeReal.addEventListener('input', () => {
+      S.real = parseInt(rangeReal.value);
+      applyRealism(S.real);
+    });
+    rangeReal.addEventListener('change', () => commitHistory());
+
+    // Filter Dropdown and Thumbnails
+    const filtWrap = document.getElementById('filtWrap');
+    document.getElementById('filtBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      filtWrap.classList.toggle('open');
+    });
+    window.addEventListener('click', () => filtWrap.classList.remove('open'));
+
+    const filtList = document.getElementById('filtList');
+    FILTERS.forEach((f, idx) => {
+      const opt = document.createElement('button');
+      opt.className = 'filt-opt';
+      opt.textContent = f.name;
+      opt.addEventListener('click', () => {
+        applyFilter(idx);
+        commitHistory();
+        filtWrap.classList.remove('open');
+      });
+      filtList.appendChild(opt);
+    });
+
+    const thumbStrip = document.getElementById('thumbStrip');
+
+    // Dynamic fit for the bottom filter strip: shrink thumbnails (and the
+    // dropdown if needed) so the centered bar never collides with #real
+    // (left) or #save (right) at narrower desktop widths.
+    let filtFitSignature = '';
+    function fitFilterStrip() {
+      const filt = document.getElementById('filt');
+      const realEl = document.getElementById('real');
+      const saveEl = document.getElementById('save');
+      if (!filt || !realEl || !saveEl || !filt.clientWidth) return;
+      const fr = realEl.getBoundingClientRect();
+      const sr = saveEl.getBoundingClientRect();
+      if (!fr.width || !sr.width) return;
+      const availL = fr.right + 16;
+      const availR = sr.left - 16;
+      const availW = Math.floor(availR - availL);
+      if (availW < 280) return;
+      const signature = String(availW);
+      if (signature === filtFitSignature) return;
+      filtFitSignature = signature;
+      const cs = getComputedStyle(filt);
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const gap = parseFloat(cs.columnGap) || 14;
+      const nextW = document.getElementById('stripNextBtn')?.offsetWidth || 36;
+      const fixed = padX + gap * 2 + nextW;
+      // Measure natural (unconstrained) bar width synchronously, then re-constrain.
+      filt.style.width = ''; filt.style.left = '';
+      const naturalW = filt.getBoundingClientRect().width;
+      const wrap = document.getElementById('filtWrap');
+      let dropdownW = wrap ? (wrap.offsetWidth || 156) : 156;
+      const targetW = Math.min(naturalW, availW);
+      let thumbAvail = targetW - fixed - dropdownW;
+      let thumb = Math.floor((thumbAvail - 40) / 5);
+      if (thumb < 48) {
+        dropdownW = Math.max(108, dropdownW - ((48 * 5 + 40) - thumbAvail));
+        thumbAvail = targetW - fixed - dropdownW;
+        thumb = Math.floor((thumbAvail - 40) / 5);
+      }
+      const contentH = filt.clientHeight - padY;
+      thumb = Math.max(40, Math.min(64, thumb, contentH || 64));
+      if (targetW < naturalW) {
+        filt.style.width = targetW + 'px';
+        filt.style.left = ((availL + availR) / 2) + 'px';
+        if (wrap) wrap.style.width = dropdownW + 'px';
+      } else if (wrap) {
+        wrap.style.width = '';
+      }
+      document.querySelectorAll('#thumbStrip .thumb-box').forEach(b => {
+        b.style.width = thumb + 'px';
+        b.style.height = thumb + 'px';
+      });
+      if (typeof updateCrops === 'function') updateCrops();
+    }
+    function renderFilterThumbnails() {
+      thumbStrip.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const filterIdx = (filterThumbOffset + i) % FILTERS.length;
+        const f = FILTERS[filterIdx];
+        const box = document.createElement('div');
+        box.className = `thumb-box ${filterIdx === S.grade ? 'on' : ''}`;
+        box.innerHTML = `
+          <div class="thumb-im" style="filter:${f.grade}"></div>
+          <i style="background:${f.tint}"></i>
+        `;
+        box.addEventListener('click', () => {
+          applyFilter(filterIdx);
+          commitHistory();
+        });
+        thumbStrip.appendChild(box);
+      }
+      updateCrops();
+      filtFitSignature = '';
+      fitFilterStrip();
+    }
+    renderFilterThumbnails();
+
+    document.getElementById('stripNextBtn').addEventListener('click', () => {
+      filterThumbOffset = (filterThumbOffset + 1) % FILTERS.length;
+      thumbStrip.style.transform = 'translateX(-14px)';
+      setTimeout(() => {
+        renderFilterThumbnails();
+        thumbStrip.style.transform = 'translateX(0)';
+      }, 150);
+    });
+
+    // Save To Library
+    const saveBtn = document.getElementById('saveBtn');
+    const libDrawer = document.getElementById('lib');
+    const libBtn = document.getElementById('libBtn');
+
+    libBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      libDrawer.classList.toggle('open');
+    });
+
+    window.addEventListener('click', (e) => {
+      if (!libDrawer.contains(e.target) && e.target !== saveBtn && e.target !== libBtn) {
+        libDrawer.classList.remove('open');
+      }
+    });
+
+    saveBtn.addEventListener('click', () => {
+      const shine = document.getElementById('btnShine');
+      shine.classList.remove('sweep');
+      void shine.offsetWidth;
+      shine.classList.add('sweep');
+
+      libDrawer.classList.add('open');
+
+      // Flying Card animation
+      const rect = modelWrap.getBoundingClientRect();
+      const flyer = document.createElement('div');
+      flyer.className = 'flyer';
+      flyer.style.width = (rect.width * 0.5) + 'px';
+      flyer.style.height = (rect.height * 0.5) + 'px';
+      flyer.style.left = (rect.left + rect.width * 0.25) + 'px';
+      flyer.style.top = (rect.top + rect.height * 0.25) + 'px';
+      flyer.style.backgroundImage = `url('${H(LOOKS[S.look].file, 360)}')`;
+      flyer.style.filter = FILTERS[S.grade].grade;
+      document.body.appendChild(flyer);
+
+      setTimeout(() => {
+        const libRect = libDrawer.getBoundingClientRect();
+        flyer.style.width = '72px';
+        flyer.style.height = '104px';
+        flyer.style.left = (libRect.left + 20 + savedLooks.length * 84) + 'px';
+        flyer.style.top = (libRect.top + 46) + 'px';
+        flyer.style.opacity = '0.5';
+      }, 50);
+
+      setTimeout(() => {
+        flyer.remove();
+        savedLooks.push({ look: S.look, grade: S.grade });
+        renderLibrary();
+        showToast('Saved to library');
+      }, 860);
+    });
+
+    function renderLibrary() {
+      document.getElementById('libEmpty').style.display = savedLooks.length === 0 ? 'block' : 'none';
+      document.getElementById('libCountNote').textContent = `${savedLooks.length} saved`;
+      const badge = document.getElementById('libBadge');
+      badge.textContent = savedLooks.length;
+      badge.classList.toggle('show', savedLooks.length > 0);
+      badge.classList.remove('bump');
+      void badge.offsetWidth;
+      badge.classList.add('bump');
+
+      const cardsWrap = document.getElementById('libCards');
+      cardsWrap.querySelectorAll('.saved-card').forEach(c => c.remove());
+      savedLooks.forEach(item => {
+        const c = document.createElement('div');
+        c.className = 'saved-card';
+        c.style.backgroundImage = `url('${H(LOOKS[item.look].file, 360)}')`;
+        c.style.filter = FILTERS[item.grade].grade;
+        c.addEventListener('click', () => {
+          showLook(item.look, true);
+          applyFilter(item.grade);
+          commitHistory();
+        });
+        cardsWrap.appendChild(c);
+      });
+    }
+
+    // Randomize Roulette
+    const randBtn = document.getElementById('rand');
+    randBtn.addEventListener('click', () => {
+      const svg = randBtn.querySelector('svg');
+      svg.style.transform = (svg.style.transform ? parseInt(svg.style.transform.replace(/[^0-9]/g, '')) + 360 : 360) + 'deg';
+
+      const cards = document.querySelectorAll('.outfit-card');
+      let step = 0;
+      let delay = 50;
+
+      function rouletteStep() {
+        cards.forEach(c => c.classList.remove('roulette-on'));
+        const activeCardIdx = step % cards.length;
+        cards[activeCardIdx].classList.add('roulette-on');
+        step++;
+
+        if (step < 12) {
+          delay += 8;
+          setTimeout(rouletteStep, delay);
+        } else {
+          cards.forEach(c => c.classList.remove('roulette-on'));
+          // Pick different look
+          let pick = Math.floor(Math.random() * LOOKS.length);
+          if (pick === S.look) pick = (pick + 1) % LOOKS.length;
+          showLook(pick, true);
+
+          // Random filter 0..3
+          const randFilt = Math.floor(Math.random() * 4);
+          applyFilter(randFilt);
+
+          // Random realism 55..99
+          const randReal = Math.floor(Math.random() * 45) + 55;
+          applyRealism(randReal);
+          document.getElementById('rangeReal').value = randReal;
+
+          commitHistory();
+        }
+      }
+      rouletteStep();
+    });
+
+    // More Menu
+    const moreBtn = document.getElementById('moreBtn');
+    const moreMenu = document.getElementById('moreMenu');
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      moreMenu.classList.toggle('open');
+    });
+    window.addEventListener('click', () => moreMenu.classList.remove('open'));
+    document.querySelectorAll('.menu-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const act = item.getAttribute('data-action');
+        const map = {
+          'Share look': 'Share link copied',
+          'Export render': 'Exported 4K render',
+          'Duplicate': 'Duplicated as new VELL',
+          'Settings': 'Settings saved'
+        };
+        showToast(map[act] || 'Success');
+        moreMenu.classList.remove('open');
+      });
+    });
+
+    // Initial Setup
+    window.addEventListener('load', () => {
+      applyStudioTheme(currentStudioTheme);
+      showLook(S.look, false);
+      applyFilter(0);
+      applyRealism(75);
+      applyBodyProportions();
+      setSideMenu('Outfits');
+      setSideMenu('Outfits');
+    });
+
+    // DNA Model Variant Switcher
+    const hijabBtn = document.getElementById('hijabToggleBtn');
+    const hijabRow = document.getElementById('hijabToggleRow');
+    function syncHijabUI() {
+      if (hijabRow) hijabRow.style.display = modelVariant === 'black-woman' ? 'flex' : 'none';
+      if (hijabBtn) {
+        hijabBtn.classList.toggle('on', hijabOn);
+        hijabBtn.textContent = hijabOn ? 'Hijab: ON (Default)' : 'Hijab: OFF';
+      }
+      const hairEl = document.getElementById('dnaHair');
+      if (hairEl && modelVariant === 'black-woman') {
+        hairEl.textContent = hijabOn ? 'Hijab · draped' : 'Natural high bun';
+      }
+      if (typeof syncActiveIdentity === 'function') syncActiveIdentity();
+      if (typeof applyTuneVisuals === 'function') applyTuneVisuals();
+    }
+    if (hijabBtn) {
+      hijabBtn.addEventListener('click', () => {
+        hijabOn = !hijabOn;
+        syncHijabUI();
+        LOOKS.forEach((l, i) => {
+          if (IMGS_1000[i]) IMGS_1000[i].src = H(l.file, 1000);
+        });
+        if (typeof renderOutfitGrid === 'function') renderOutfitGrid();
+        showLook(S.look, true);
+        if (typeof showToast === 'function') showToast(hijabOn ? 'Hijab enabled' : 'Hijab removed');
+      });
+    }
+    syncHijabUI();
+    function syncActiveIdentity() {
+      let idObj = IDENTITIES[curIdentityIdx % IDENTITIES.length];
+      if (modelVariant === 'black-woman' && hijabOn) {
+        idObj = VARIANT_IDENTITIES['black-woman'][0];
+      }
+      const nameEl = document.getElementById('profName');
+      const ageEl = document.getElementById('profAge');
+      const locEl = document.getElementById('profCity');
+      const tempEl = document.getElementById('profTemp');
+      const seedEl = document.getElementById('dnaSeed');
+      const dAgeEl = document.getElementById('dnaAge');
+      const hEl = document.getElementById('dnaHeritage');
+      const hairEl = document.getElementById('dnaHair');
+      if (nameEl) nameEl.textContent = idObj.name;
+      if (ageEl) ageEl.textContent = idObj.age;
+      if (locEl) locEl.textContent = idObj.city;
+      if (tempEl) tempEl.textContent = idObj.temp;
+      if (seedEl) seedEl.textContent = idObj.seed;
+      if (dAgeEl) dAgeEl.textContent = idObj.age;
+      if (hEl && idObj.heritage) hEl.textContent = idObj.heritage;
+      if (hairEl && idObj.hair) hairEl.textContent = idObj.hair;
+    }
+
+    function setModelVariant(v) {
+      modelVariant = v;
+      IDENTITIES = VARIANT_IDENTITIES[v] || VARIANT_IDENTITIES['black-woman'];
+      document.querySelectorAll('#dnaVariantRow .dna-var-btn').forEach(b => {
+        b.classList.toggle('on', b.dataset.variant === v);
+      });
+      syncActiveIdentity();
+    syncHijabUI();
+      if (typeof syncHijabUI === 'function') syncHijabUI();
+
+
+
+      LOOKS.forEach((l, i) => {
+        if (IMGS_1000[i]) IMGS_1000[i].src = H(l.file, 1000);
+      });
+      if (v === 'black-man' && !MALE_AVAILABLE.has(LOOKS[S.look]?.id)) {
+        S.look = 0;
+      }
+      renderOutfitGrid();
+      if (typeof renderFilterThumbnails === 'function') renderFilterThumbnails();
+      showLook(S.look, true);
+      if (typeof showToast === 'function') {
+        const label = v === 'black-woman' ? 'African XX' : 'African XY';
+        showToast('Model: ' + label);
+      }
+    }
+    syncActiveIdentity();
+    document.querySelectorAll('#dnaVariantRow .dna-var-btn').forEach(btn => {
+      btn.addEventListener('click', () => setModelVariant(btn.dataset.variant));
+    });
+
+    // Garment Color Swatch Tinting — mask-shaped tint: the colour layer is
+    // masked by the current look's own cutout PNG (same contain framing as
+    // .fig) and clipped to the garment zones declared in LOOKS[].pieces
+    // (figure-relative fractions), so tint follows the garment silhouette
+    // (sleeves/trousers/lab coat) instead of a fixed rectangle.
+    let activeTintValue = 'none';
+    function applyGarmentZones(ov) {
+      const look = LOOKS[S.look];
+      const zones = [];
+      if (look.pieces.tops && look.pieces.tops.length) zones.push([0.15, 0.54]);
+      if (look.pieces.bottoms && look.pieces.bottoms.length) zones.push([0.50, 0.97]);
+      if (look.pieces.full && look.pieces.full.length) zones.push([0.15, 0.97]);
+      if (!zones.length) { ov.style.clipPath = 'none'; return; }
+      const topF = Math.min(...zones.map(z => z[0]));
+      const botF = Math.max(...zones.map(z => z[1]));
+      const figs = document.getElementById('figs');
+      let rf = 1;
+      if (figs && figs.offsetHeight) {
+        const heightVar = parseFloat(getComputedStyle(figs).getPropertyValue('--height')) || 1;
+        const renderedH = Math.min(figs.offsetHeight, figs.offsetWidth * 1.5) * heightVar;
+        rf = Math.min(1, renderedH / figs.offsetHeight);
+      }
+      const elemTop = (1 - rf) + topF * rf;
+      const bottomInset = rf * (1 - botF);
+      ov.style.clipPath = `inset(${(elemTop * 100).toFixed(1)}% 0 ${(bottomInset * 100).toFixed(1)}% 0)`;
+    }
+    function syncGarmentTint(animate) {
+      const ov = document.getElementById('garmentOverlay');
+      if (!ov) return;
+      ov.classList.remove('in');
+      if (!activeTintValue || activeTintValue === 'none') {
+        ov.style.background = 'none';
+        ov.style.maskImage = 'none';
+        ov.style.webkitMaskImage = 'none';
+        ov.style.clipPath = 'none';
+        ov.style.mixBlendMode = 'normal';
+        return;
+      }
+      const figUrl = H(LOOKS[S.look].file, 1000);
+      ov.style.background = activeTintValue;
+      ov.style.mixBlendMode = 'multiply';
+      ov.style.maskImage = `url('${figUrl}')`;
+      ov.style.webkitMaskImage = `url('${figUrl}')`;
+      ov.style.maskSize = 'contain';
+      ov.style.webkitMaskSize = 'contain';
+      ov.style.maskPosition = 'center bottom';
+      ov.style.webkitMaskPosition = 'center bottom';
+      ov.style.maskRepeat = 'no-repeat';
+      ov.style.webkitMaskRepeat = 'no-repeat';
+      applyGarmentZones(ov);
+      if (animate) { void ov.offsetWidth; ov.classList.add('in'); }
+    }
+    document.querySelectorAll('#garmentSwatches .g-sw').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#garmentSwatches .g-sw').forEach(b => b.style.boxShadow = 'none');
+        btn.style.boxShadow = '0 0 0 2px #fff';
+        activeTintValue = btn.dataset.tint;
+        syncGarmentTint(false);
+        if (typeof rescan === 'function') rescan();
+      });
+    });
+
+    // Logo Upload, Presets & Drag-to-Position (integrated from grunt worker)
+    (function(){
+      const ov = document.getElementById('logoOverlay');
+      const inner = document.getElementById('modelInner');
+      const fi = document.getElementById('logoFileInput');
+      const sx = document.getElementById('logoX');
+      const sy = document.getElementById('logoY');
+      const ss = document.getElementById('logoSize');
+      const so = document.getElementById('logoOp');
+      if (!ov || !inner || !sx) return;
+      const st = { x: 56, y: 31, size: 34, op: 95 };
+      function apply() {
+        ov.style.left = st.x + '%';
+        ov.style.top = st.y + '%';
+        ov.style.width = st.size + 'px';
+        ov.style.opacity = st.op / 100;
+        sx.value = st.x; sy.value = st.y; ss.value = st.size; so.value = st.op;
+        document.getElementById('valLogoX').textContent = Math.round(st.x) + '%';
+        document.getElementById('valLogoY').textContent = Math.round(st.y) + '%';
+        document.getElementById('valLogoSize').textContent = st.size + 'px';
+        document.getElementById('valLogoOp').textContent = st.op + '%';
+      }
+      function setSrc(src) {
+        let img = ov.querySelector('img');
+        if (!img) { img = document.createElement('img'); ov.appendChild(img); }
+        img.src = src;
+        ov.style.display = 'block';
+        apply();
+      }
+      function clearLogo() {
+        ov.style.display = 'none';
+        const img = ov.querySelector('img');
+        if (img) img.remove();
+      }
+      fi.addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { setSrc(r.result); if (typeof showToast === 'function') showToast('Logo applied'); };
+        r.readAsDataURL(f);
+      });
+      document.getElementById('useGbLogoBtn').addEventListener('click', () => {
+        setSrc('/media/logo-gb.png?v=20261217d');
+        if (typeof showToast === 'function') showToast('GB Crest applied');
+      });
+      document.getElementById('clearLogoBtn').addEventListener('click', clearLogo);
+      document.getElementById('logoPresets').addEventListener('click', e => {
+        const b = e.target.closest('[data-x]');
+        if (!b) return;
+        document.querySelectorAll('#logoPresets .opt-chip').forEach(c => c.classList.remove('on'));
+        b.classList.add('on');
+        st.x = +b.dataset.x; st.y = +b.dataset.y;
+        apply();
+      });
+      sx.addEventListener('input', () => { st.x = +sx.value; apply(); });
+      sy.addEventListener('input', () => { st.y = +sy.value; apply(); });
+      ss.addEventListener('input', () => { st.size = +ss.value; apply(); });
+      so.addEventListener('input', () => { st.op = +so.value; apply(); });
+      let drag = false;
+      ov.addEventListener('pointerdown', e => { drag = true; ov.setPointerCapture(e.pointerId); ov.style.cursor = 'grabbing'; });
+      ov.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const r = inner.getBoundingClientRect();
+        st.x = Math.min(75, Math.max(25, (e.clientX - r.left) / r.width * 100));
+        st.y = Math.min(65, Math.max(20, (e.clientY - r.top) / r.height * 100));
+        apply();
+      });
+      ov.addEventListener('pointerup', e => {
+        drag = false; ov.style.cursor = 'grab';
+        try { ov.releasePointerCapture(e.pointerId); } catch (_) {}
+      });
+      apply();
+    })();
+
+    // Mobile ground alignment: bottom-align the portrait background at the
+    // smallest scale that puts the photo floor/wall junction (at 63.5% of
+    // the rendered image height) exactly at the figure's feet (#figs bottom).
+    // With bottom alignment, horizonFrac = 1 - s*(1 - 0.635), so
+    // s = (1 - feetFrac) / 0.365. Smaller s keeps more of the pictured
+    // framing (ceiling/balcony/GB wall) on screen.
+    const MOBILE_HORIZON_FRAC = 0.635;
+    function fitMobileGround() {
+      applyStudioTheme(currentStudioTheme);
+      if (!window.matchMedia('(max-width: 899px)').matches) {
+        bgEl.style.backgroundPosition = '';
+        bgEl.style.backgroundSize = '';
+        return;
+      }
+      const scene = document.getElementById('scene');
+      const figs = document.getElementById('figs');
+      if (!scene || !figs || !scene.clientHeight) return;
+      const feetFrac = (figs.getBoundingClientRect().bottom - scene.getBoundingClientRect().top) / scene.clientHeight;
+      const s = Math.min(1.7, Math.max(1.15, (1 - feetFrac) / (1 - MOBILE_HORIZON_FRAC)));
+      bgEl.style.backgroundSize = `auto ${(s * 100).toFixed(1)}%`;
+      bgEl.style.backgroundPosition = 'center 100%';
+    }
+
+    if (window.self !== window.top) document.documentElement.classList.add('embedded');
+
+    let currentStudioTheme = 'light';
+    function applyStudioTheme(theme) {
+      currentStudioTheme = theme === 'dark' ? 'dark' : 'light';
+      // Mobile uses the portrait crops (founder "Mobile crop" framing);
+      // desktop keeps the landscape day/night shots.
+      const mobile = window.matchMedia('(max-width: 899px)').matches;
+      const bgFile = `bg-goldbrand-${currentStudioTheme === 'dark' ? 'night' : 'day'}${mobile ? '-mobile' : ''}.webp?v=20261218g`;
+      const url = "url('/media/gold-studio/" + bgFile + "')";
+      if (bgEl.style.backgroundImage !== url) bgEl.style.backgroundImage = url;
+    }
+    // Daylight-driven theme (keep in sync with src/lib/daylightTheme.ts):
+    // light 06:00-18:30 local time, dark otherwise. A stored manual override
+    // (gb-theme-manual, set from the website Navbar toggle) wins over daylight.
+    function daylightTheme() {
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+      return mins >= 360 && mins < 1110 ? 'light' : 'dark';
+    }
+    function effectiveStudioTheme() {
+      try {
+        const m = window.localStorage.getItem('gb-theme-manual');
+        if (m === 'dark' || m === 'light') return m;
+      } catch (_) {}
+      return daylightTheme();
+    }
+    applyStudioTheme(effectiveStudioTheme());
+    fitMobileGround();
+    setInterval(() => {
+      const t = effectiveStudioTheme();
+      if (t !== currentStudioTheme) applyStudioTheme(t);
+      fitMobileGround();
+    }, 60000);
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'gb-theme') applyStudioTheme(e.data.theme);
+    });
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'gb-theme-manual') applyStudioTheme(effectiveStudioTheme());
+      else if (e.key === 'gb-theme' && e.newValue) applyStudioTheme(e.newValue);
+    });
+  </script>
+</body>
+</html>
