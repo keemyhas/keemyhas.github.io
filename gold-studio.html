@@ -837,6 +837,7 @@
         top: auto !important;
         bottom: 118px !important;
         width: auto !important;
+        height: 46vh;
         height: 46dvh;
         padding: 10px !important;
         border-radius: 16px !important;
@@ -888,6 +889,7 @@
         gap: 6px !important;
       }
       .outfit-card {
+        height: clamp(60px, 10vh, 78px) !important;
         height: clamp(60px, 10dvh, 78px) !important;
       }
       #colorSwatchRow {
@@ -1054,6 +1056,7 @@
     .action-btn { width: 34px !important; height: 34px !important; }
     #modelWrap { min-height: 120px !important; }
     #panel { bottom: 100px !important; }
+    #panel:not(.collapsed) { height: clamp(170px, 34vh, 215px); }
     #panel:not(.collapsed) { height: clamp(170px, 34dvh, 215px); }
   }
   @media (max-width: 360px) {
