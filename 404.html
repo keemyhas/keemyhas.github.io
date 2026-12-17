@@ -3,15 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light" />
-    <title>The GoldBrand Collection — Corporate Workwear, Uniforms &amp; Ready-to-Wear | Nigeria</title>
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/png" href="/media/logo-gb.png" />
+    <script>
+      (function () {
+        // Theme: stored manual override wins; otherwise daylight-driven
+        // (keep in sync with src/lib/daylightTheme.ts): light 06:00-18:30
+        // local time, dark otherwise.
+        try {
+          var manual = localStorage.getItem('gb-theme-manual');
+          var dark;
+          if (manual === 'dark') dark = true;
+          else if (manual === 'light') dark = false;
+          else {
+            var now = new Date();
+            var mins = now.getHours() * 60 + now.getMinutes();
+            dark = !(mins >= 360 && mins < 1110);
+          }
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } catch (e) {}
+      })();
+    </script>
+    <title>The GoldBrand Collection: Corporate Workwear, Uniforms &amp; Ready-to-Wear | Nigeria</title>
     <meta
       name="description"
       content="The GoldBrand Collection is a Nigerian fashion and workwear brand specializing in corporate workwear, hospital scrubs, chef &amp; hospitality uniforms, industrial coveralls, custom embroidery, and ready-to-wear clothing. Elevate your Style, Embrace the Gold Standard."
     />
     <meta
       property="og:title"
-      content="The GoldBrand Collection — Elevate your Style, Embrace the Gold Standard."
+      content="The GoldBrand Collection: Elevate your Style, Embrace the Gold Standard."
     />
     <meta
       property="og:description"
@@ -83,8 +103,8 @@
         ]
       }
     </script>
-    <script type="module" crossorigin src="/assets/index-Bxd2PrO9.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Rqz2v3Bm.css">
+    <script type="module" crossorigin src="/assets/index-DKs9fcSI.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-D04MqMPJ.css">
   </head>
   <body>
     <div id="root"></div>
