@@ -22,4 +22,4 @@ User-agent: ClaudeBot
 Allow: /
 Disallow: /seo
 
-Sitemap: https://goldbrandcollection.com/sitemap.xml
+Sitemap: https://goldbrand.com.ng/sitemap.xml
