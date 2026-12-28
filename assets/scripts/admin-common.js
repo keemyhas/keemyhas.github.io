@@ -288,40 +288,92 @@
     });
   }
 
-  /* ---- Worker endpoints --------------------------------------------------- */
-  function fetchSharedStatus() {
-    return fetch('/api/overwatch/status', { cache: 'no-store' }).then(function (res) {
-      var ct = res.headers.get('content-type') || '';
-      if (!res.ok || ct.indexOf('application/json') === -1) return false;
-      return res.json().then(function (j) { return !!(j && j.shared); });
-    }).catch(function () { return false; });
+  /* ---- GitHub Actions TOTP (works on GitHub Pages without a Worker) ------- */
+  function detectGitHubTotp() {
+    var path = (C.auth && C.auth.workflowPath) || '.github/workflows/overwatch-auth.yml';
+    var url = 'https://raw.githubusercontent.com/' + C.owner + '/' + C.repo + '/' + C.branch + '/' + path;
+    return fetch(url, { cache: 'no-store' }).then(function (res) { return res.ok; }).catch(function () { return false; });
   }
-  function verifyTeamCode(code) {
-    return fetch('/api/overwatch/verify', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code })
+
+  function dispatchGitHubAuth(token, code, nonce) {
+    return fetch('https://api.github.com/repos/' + C.owner + '/' + C.repo + '/dispatches', {
+      method: 'POST',
+      headers: ghHeaders(token, { 'Content-Type': 'application/json', 'User-Agent': 'portfolio-overwatch' }),
+      body: JSON.stringify({ event_type: 'overwatch-auth', client_payload: { nonce: nonce, code: code } })
     }).then(function (res) {
-      var ct = res.headers.get('content-type') || '';
-      if (ct.indexOf('application/json') === -1) return { ok: false, error: 'Team authenticator service is unavailable.' };
-      return res.json().then(function (j) {
-        if (j && j.ok) return { ok: true, token: j.token, expiresAt: j.expiresAt };
-        if (j && j.error === 'wrong_code') return { ok: false, error: 'That code is not valid. Check the time on your phone and try again.' };
-        if (j && j.error === 'not_configured') return { ok: false, error: 'Team mode is not configured on this Worker yet.' };
-        return { ok: false, error: 'Could not verify that code. Try again.' };
-      });
-    }).catch(function () { return { ok: false, error: 'Team authenticator service is unavailable right now.' }; });
+      if (res.status === 204) return { ok: true };
+      if (res.status === 401) return { ok: false, error: 'GitHub rejected that token.' };
+      if (res.status === 403 || res.status === 404 || res.status === 422) {
+        return { ok: false, error: 'That token cannot trigger the Overwatch auth workflow. It needs Contents: Read and write on ' + C.owner + '/' + C.repo + '.' };
+      }
+      return { ok: false, error: 'GitHub could not queue the authenticator check (HTTP ' + res.status + ').' };
+    }).catch(function () {
+      return { ok: false, error: 'Could not reach GitHub to check that code. Check your connection and try again.' };
+    });
   }
-  function enrollTeam(payload) {
-    return fetch('/api/overwatch/enroll', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload || {})
-    }).then(function (res) {
-      return res.json().catch(function () { return null; }).then(function (j) {
-        if (j && j.ok && j.secret) return { ok: true, secret: j.secret, uri: j.uri };
-        if (j && j.error === 'not_configured') return { ok: false, error: 'Team mode is not configured on this Worker yet.' };
-        if (j && j.error === 'unauthorized') return { ok: false, error: 'That GitHub token does not have write access to ' + C.owner + '/' + C.repo + '.' };
-        return { ok: false, error: 'Could not load the team authenticator.' };
+
+  function pollGitHubAuth(token, nonce, sinceIso, timeoutMs) {
+    var headers = ghHeaders(token, { 'User-Agent': 'portfolio-overwatch' });
+    var deadline = Date.now() + (timeoutMs || 90000);
+    var issueNumber = null;
+    var marker = '<!-- overwatch-auth -->';
+    var issueTitle = (C.auth && C.auth.issueTitle) || 'Overwatch Auth';
+
+    function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+    function findIssue() {
+      return fetch('https://api.github.com/repos/' + C.owner + '/' + C.repo + '/issues?state=open&per_page=100', { headers: headers, cache: 'no-store' })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (list) {
+          if (!Array.isArray(list)) return null;
+          var issue = list.filter(function (i) { return i && !i.pull_request && i.title === issueTitle; })[0];
+          return issue ? issue.number : null;
+        }).catch(function () { return null; });
+    }
+
+    function checkComments(num) {
+      var url = 'https://api.github.com/repos/' + C.owner + '/' + C.repo + '/issues/' + num + '/comments?per_page=100&since=' + encodeURIComponent(sinceIso);
+      return fetch(url, { headers: headers, cache: 'no-store' })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (list) {
+          if (!Array.isArray(list)) return null;
+          var sorted = list.slice().sort(function (a, b) { return String(a.created_at).localeCompare(String(b.created_at)); });
+          for (var i = sorted.length - 1; i >= 0; i--) {
+            var body = String((sorted[i] && sorted[i].body) || '');
+            var idx = body.indexOf(marker);
+            if (idx === -1) continue;
+            var rest = body.slice(idx + marker.length).trim();
+            var end = rest.indexOf('}');
+            if (end === -1) continue;
+            try {
+              var result = JSON.parse(rest.slice(0, end + 1));
+              if (result && result.nonce === nonce) return result;
+            } catch (e) { /* ignore malformed comments */ }
+          }
+          return null;
+        }).catch(function () { return null; });
+    }
+
+    function loop() {
+      var p = issueNumber != null ? Promise.resolve(issueNumber) : findIssue();
+      return p.then(function (num) {
+        if (num != null) {
+          issueNumber = num;
+          return checkComments(num);
+        }
+        return null;
+      }).then(function (result) {
+        if (result) return result;
+        if (Date.now() >= deadline) {
+          return { ok: false, error: 'GitHub Actions did not answer in time. Check that Actions are enabled for ' + C.owner + '/' + C.repo + ' and try again.' };
+        }
+        return sleep(2200).then(loop);
       });
-    }).catch(function () { return { ok: false, error: 'Team authenticator service is unavailable right now.' }; });
+    }
+    return loop();
   }
+
+  /* ---- Worker endpoints (traffic stats + build fingerprint) --------------- */
   function fetchLiveVersion() {
     return fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (res) {
       var ct = res.headers.get('content-type') || '';
@@ -421,7 +473,8 @@
     compressImage: compressImage, extFor: extFor,
     generateTotpSecret: generateTotpSecret, verifyTotp: verifyTotp, totpUri: totpUri, qrSvg: qrSvg,
     verifyGitHubToken: verifyGitHubToken, ghGetFile: ghGetFile, ghGetContent: ghGetContent, ghGetSha: ghGetSha, ghPutFile: ghPutFile,
-    fetchSharedStatus: fetchSharedStatus, verifyTeamCode: verifyTeamCode, enrollTeam: enrollTeam, fetchLiveVersion: fetchLiveVersion,
+    detectGitHubTotp: detectGitHubTotp, dispatchGitHubAuth: dispatchGitHubAuth, pollGitHubAuth: pollGitHubAuth,
+    fetchLiveVersion: fetchLiveVersion,
     readAuth: readAuth, isUnlocked: isUnlocked, isSeoUnlocked: isSeoUnlocked,
     saveToken: saveToken, saveSession: saveSession, saveTotp: saveTotp, clearAuth: clearAuth, signOut: signOut,
     loadDrafts: loadDrafts, saveDrafts: saveDrafts, clearDrafts: clearDrafts,
